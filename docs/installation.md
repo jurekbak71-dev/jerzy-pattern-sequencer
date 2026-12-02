@@ -1,4 +1,4 @@
-# Jerzy MIDI Live 0.1.0 na karcie SD
+# Jerzy MIDI Live 0.2.0 na karcie SD
 
 1. Sprawdź, czy MPC ma OS 3.10.1 lub nowszy i włącz **Preferences → Enhancements (Beta) → Enable Enhancements → External Plugin Support**.
 2. Rozpakuj archiwum SD do katalogu głównego karty. Sprawdź ścieżkę `VST2 Plugins/Jerzy - VST - Jerzy MIDI Live/plugin.json`.
@@ -9,3 +9,11 @@
 7. Do odinstalowania usuń folder tej wtyczki z karty. Pozostałe pliki projektu i systemu są niezależne od instalacji.
 
 Pakiet przeszedł walidację SDK. Ładowanie na urządzeniu, odświeżanie portów po wstawieniu wtyczki, Q-Link i odbiór przez natywne ścieżki wymagają próby na One G2. Komunikat „ALSA ready” oznacza utworzenie portów, a subskrypcje odbiorcze sprawdza się osobno. Po błędzie wysyłki prototyp przechodzi w stan „MIDI fault” i wymaga ponownego wstawienia. Skrypt `tools/device-diagnostics.sh` odczytuje wersję ELF, model i stan ALSA w istniejącej powłoce urządzenia.
+
+## Dwa patterny na ekranie MPC
+
+W zakładce **MIDI** ustaw **Enabled** i **Patterns**. **Pat A** i **Pat B** mają po osiem kroków. Wybierz nutę albo **Rest**, ustaw **Length** na liczbę kroków od 1 do 8 i wybierz **Port**, **Channel** oraz **Velocity** niezależnie dla każdego patternu. Domyślne trasy to Jerzy A / kanał 1 i Jerzy B / kanał 9. Włącz **Monitor → In** na obu ścieżkach odbiorczych. Kroki są szesnastkami. Globalne **Transpose** steruje obiema partiami.
+
+Zapisz projekt MPC, zamknij go i otwórz ponownie. Sprawdź nuty i routing obu patternów. Przy wymianie 0.1.0 zastąp cały folder wtyczki jedną wersją. Zachowano identyfikator VST2, nazwy portów i wcześniejsze parametry. **Patterns** domyślnie jest wyłączone, co zachowuje tryb demonstracyjny.
+
+Jeśli po wymianie skórka pokazuje poprzednią kartę, uruchom MPC ponownie, żeby odświeżyć widok. Wersja formatu skórki pozostaje 0.1.0.0 zgodnie z wymaganiem walidatora SDK.

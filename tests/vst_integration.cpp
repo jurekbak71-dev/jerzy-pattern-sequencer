@@ -3,6 +3,7 @@
 #include <chrono>
 #include <dlfcn.h>
 #include <thread>
+#include <vector>
 
 using namespace std::chrono_literals;
 
@@ -60,6 +61,49 @@ int main(int argc, char** argv) {
         plugin->dispatcher(plugin, effMainsChanged, 0, 0, nullptr, 0);
         plugin->dispatcher(plugin, effClose, 0, 0, nullptr, 0);
     }
+    auto lastNote = reinterpret_cast<unsigned(*)(int, int)>(dlsym(fake, "last_note"));
+    assert(lastNote);
+    auto* source = entry(host);
+    source->setParameter(source, 1, 1);
+    source->setParameter(source, 5, 1);
+    source->setParameter(source, 6, 1);          // Pattern A: port B
+    source->setParameter(source, 7, 3.0f / 15);  // channel 4
+    source->setParameter(source, 8, 2.0f / 7);   // three steps
+    source->setParameter(source, 9, 69.0f / 126); // velocity 70
+    source->setParameter(source, 10, 61.0f / 128); // MIDI note 60
+    void* bytes = nullptr;
+    auto size = source->dispatcher(source, effGetChunk, 0, 0, &bytes, 0);
+    assert(bytes && size > 0);
+    const auto* begin = static_cast<const uint8_t*>(bytes);
+    std::vector<uint8_t> chunk(begin, begin + size);
+    source->dispatcher(source, effClose, 0, 0, nullptr, 0);
+
+    auto* restored = entry(host);
+    assert(restored->dispatcher(restored, effSetChunk, 0, size, chunk.data(), 0) == 1);
+    assert(restored->getParameter(restored, 8) == 2.0f / 7);
+    restored->dispatcher(restored, effSetSampleRate, 0, 0, nullptr, 44100);
+    restored->dispatcher(restored, effMainsChanged, 0, 1, nullptr, 0);
+    transport.ppqPos = 0;
+    transport.flags |= kVstTransportPlaying;
+    float left[128]{}, right[128]{};
+    float* audio[] = {left, right};
+    auto deadline = std::chrono::steady_clock::now() + 1s;
+    while ((delivered(0, 1, 3) < 1 || delivered(0, 1, 8) < 17) && std::chrono::steady_clock::now() < deadline) {
+        restored->processReplacing(restored, nullptr, audio, 128);
+        std::this_thread::sleep_for(1ms);
+    }
+    assert(delivered(0, 1, 3) == 1 && lastNote(1, 3) == 60 * 128 + 70);
+    assert(delivered(0, 1, 8) == 17 && lastNote(1, 8) == 48 * 128 + 90);
+    restored->setParameter(restored, 4, 1);
+    restored->processReplacing(restored, nullptr, audio, 128);
+    deadline = std::chrono::steady_clock::now() + 1s;
+    while (delivered(2, 1, 3) < 3 && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(1ms);
+    }
+    assert(delivered(2, 1, 3) == 3);
+    restored->dispatcher(restored, effMainsChanged, 0, 0, nullptr, 0);
+    restored->dispatcher(restored, effClose, 0, 0, nullptr, 0);
+
     dlclose(library);
     dlclose(fake);
 }

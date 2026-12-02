@@ -21,22 +21,16 @@ struct Block {
     double loopEnd;
 };
 
-class Scheduler {
+class TransportWindow {
 public:
-    template<class Emit>
-    void stop(Emit emit) {
-        if (voiceActive_) {
-            notes(false, emit);
-            voiceActive_ = false;
-        }
-        playing_ = false;
-    }
+    void clear() { playing_ = false; }
 
-    template<class Emit>
-    void process(Block block, int transpose, int velocity, Emit emit) {
+    template<class Span, class Release>
+    void process(Block block, Span span, Release release) {
         if (!block.playing || !std::isfinite(block.position) || block.position < 0 ||
             block.position > 1e8 || !(block.length > 0 && block.length <= 0.5)) {
-            stop(emit);
+            clear();
+            release();
             return;
         }
 
@@ -50,26 +44,52 @@ public:
                              block.position < block.loopStart + 0.5;
         const double difference = block.position - end_;
         if (!playing_ || wrapped || difference < -0.2 || difference > tolerance) {
-            stop(emit);
+            clear();
+            release();
             end_ = block.position;
         }
         playing_ = true;
         const double end = block.position + block.length;
         if (cycling && end >= block.loopEnd - 1e-10 && end_ < block.loopEnd) {
-            span(end_, block.loopEnd, transpose, velocity, emit);
-            stop(emit);
-            playing_ = true;
+            span(end_, block.loopEnd);
+            release();
             end_ = block.loopStart;
             const double remainder = std::max(0.0, end - block.loopEnd);
-            span(end_, end_ + remainder, transpose, velocity, emit);
+            span(end_, end_ + remainder);
             end_ += remainder;
         } else if (end > end_) {
-            span(end_, end, transpose, velocity, emit);
+            span(end_, end);
             end_ = end;
         }
     }
 
 private:
+    bool playing_ = false;
+    double end_ = 0;
+};
+
+class Scheduler {
+public:
+    template<class Emit>
+    void stop(Emit emit) {
+        release(emit);
+        clock_.clear();
+    }
+
+    template<class Emit>
+    void process(Block block, int transpose, int velocity, Emit emit) {
+        clock_.process(block, [&](double from, double to) { span(from, to, transpose, velocity, emit); },
+                       [&] { release(emit); });
+    }
+
+private:
+    template<class Emit>
+    void release(Emit emit) {
+        if (!voiceActive_) return;
+        notes(false, emit);
+        voiceActive_ = false;
+    }
+
     template<class Emit>
     void span(double begin, double end, int transpose, int velocity, Emit emit) {
         const double beat = std::floor(begin);
@@ -103,9 +123,8 @@ private:
         }
     }
 
-    bool playing_ = false;
+    TransportWindow clock_;
     bool voiceActive_ = false;
-    double end_ = 0;
     int root_ = 36;
     int velocity_ = 90;
 };

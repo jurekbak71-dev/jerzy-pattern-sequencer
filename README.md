@@ -1,6 +1,6 @@
 # Jerzy Pattern Sequencer MPC
 
-Projekt składa się obecnie z dwóch działających prototypów. **Jerzy MIDI Live 0.1.0** to instrument VST2 do testowania routingu z transportu MPC przez ALSA. **Edytor przeglądarkowy** pozwala edytować nuty i klipy, odtwarzać je przez Web MIDI oraz zapisywać projekt JSON. Edytor przeglądarkowy i instrument VST2 mają oddzielne formaty danych i tory MIDI. Integracja Piano Roll na ekranie MPC jest otwarta.
+Projekt składa się obecnie z dwóch działających prototypów. **Jerzy MIDI Live 0.2.0** to instrument VST2 z dwoma zapisywanymi patternami edytowalnymi na ekranie MPC. Odtwarza patterny z transportu MPC przez ALSA i zachowuje tryb demonstracyjny routingu. **Edytor przeglądarkowy** pozwala edytować nuty i klipy, odtwarzać je przez Web MIDI oraz zapisywać projekt JSON. Edytor przeglądarkowy i instrument VST2 mają oddzielne formaty danych i tory MIDI. Integracja Piano Roll na ekranie MPC jest otwarta.
 
 - [Audyt techniczny](docs/audit.md)
 - [Instalacja prototypu na SD](docs/installation.md)

@@ -3,11 +3,136 @@
     {
       "name": "MIDI",
       "controls": [
-        {"param": "Ready", "widget": "slider"},
-        {"param": "Enabled", "widget": "switch"},
-        {"param": "Transpose", "widget": "knob"},
-        {"param": "Velocity", "widget": "knob"},
-        {"param": "Panic", "widget": "switch"}
+        {
+          "param": "Ready",
+          "widget": "slider"
+        },
+        {
+          "param": "Enabled",
+          "widget": "switch"
+        },
+        {
+          "param": "Transpose",
+          "widget": "knob"
+        },
+        {
+          "param": "Velocity",
+          "widget": "knob"
+        },
+        {
+          "param": "Panic",
+          "widget": "switch"
+        },
+        {
+          "param": "Patterns",
+          "widget": "switch"
+        }
+      ]
+    },
+    {
+      "name": "Pat A",
+      "controls": [
+        {
+          "param": "A 1",
+          "widget": "knob"
+        },
+        {
+          "param": "A 2",
+          "widget": "knob"
+        },
+        {
+          "param": "A 3",
+          "widget": "knob"
+        },
+        {
+          "param": "A 4",
+          "widget": "knob"
+        },
+        {
+          "param": "A 5",
+          "widget": "knob"
+        },
+        {
+          "param": "A 6",
+          "widget": "knob"
+        },
+        {
+          "param": "A 7",
+          "widget": "knob"
+        },
+        {
+          "param": "A 8",
+          "widget": "knob"
+        },
+        {
+          "param": "A Port",
+          "widget": "knob"
+        },
+        {
+          "param": "A Channel",
+          "widget": "knob"
+        },
+        {
+          "param": "A Length",
+          "widget": "knob"
+        },
+        {
+          "param": "A Velocity",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "Pat B",
+      "controls": [
+        {
+          "param": "B 1",
+          "widget": "knob"
+        },
+        {
+          "param": "B 2",
+          "widget": "knob"
+        },
+        {
+          "param": "B 3",
+          "widget": "knob"
+        },
+        {
+          "param": "B 4",
+          "widget": "knob"
+        },
+        {
+          "param": "B 5",
+          "widget": "knob"
+        },
+        {
+          "param": "B 6",
+          "widget": "knob"
+        },
+        {
+          "param": "B 7",
+          "widget": "knob"
+        },
+        {
+          "param": "B 8",
+          "widget": "knob"
+        },
+        {
+          "param": "B Port",
+          "widget": "knob"
+        },
+        {
+          "param": "B Channel",
+          "widget": "knob"
+        },
+        {
+          "param": "B Length",
+          "widget": "knob"
+        },
+        {
+          "param": "B Velocity",
+          "widget": "knob"
+        }
       ]
     }
   ]

@@ -1,5 +1,13 @@
 # Raport etapów
 
+## Aktualizacja 0.2.0
+
+- **Sprzęt, relacja użytkownika dla 0.1.0.** MPC One G2 wykrywa porty ALSA. Dwie natywne ścieżki grają równocześnie także po zmianie aktywnej ścieżki, gdy odbiorniki mają Monitor → In. Transport, Transpose i Panic działają. Użytkownik potwierdził przywrócenie działającego układu po zapisie oraz wyłączeniu i ponownym włączeniu urządzenia. Test nie obejmował pełnej matrycy 16 kanałów, pomiaru czasu ani nagrania audio.
+- **Wykonano w 0.2.0.** Dodano natywne zakładki dwóch patternów. Każdy ma do ośmiu monofonicznych kroków, osobny port i kanał, długość i velocity. Oba patterny odtwarzają się równocześnie. Przełącznik Patterns zachowuje dostęp do wcześniejszego demo.
+- **Zweryfikowano lokalnie.** Testy obejmują niezależne długości, pauzę, transpozycję, zawijanie pętli, zwolnienie nuty na wcześniejszej trasie przy zmianie portu i wspólną nutę obu partii. Test VST2 wczytuje chunk do nowej instancji i sprawdza zapisane nuty, velocity, port i kanał na symulowanym ALSA oraz Panic na niestandardowej trasie.
+- **Niezweryfikowane i niewykonane.** Fizyczny odbiór i ponowne otwarcie projektu z patternami 0.2.0. Natywny Piano Roll i Playlist pozostają otwarte. Zakładki kroków służą do potwierdzenia zapisu edytowalnych nut i routingu.
+- **Artefakty.** [Pakiet 0.2.0](../artifacts/Jerzy-MIDI-Live-0.2.0-SD.zip) · [Kompilacja](../artifacts/build-0.2.0.log) · [Testy](../artifacts/tests-0.2.0.log) · [Symulator](../artifacts/host-sim-0.2.0.log).
+
 ## Etap 0 · audyt
 
 - **Wykonano.** Przegląd kodu, kontraktu SDK, skryptów budowania i generowania skórek, historii, licencji, testów upstream i otwartych zgłoszeń. Wybrano zwykły instrument VST2 z wyjściem ALSA.

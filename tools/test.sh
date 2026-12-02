@@ -12,6 +12,9 @@ fi
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/scheduler.cpp -o "$build/scheduler"
 "$build/scheduler"
 echo 'Scheduler PASS'
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/pattern_scheduler.cpp -o "$build/patterns"
+"$build/patterns"
+echo 'Pattern scheduler PASS'
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/midi_queue.cpp -o "$build/queue" -pthread
 "$build/queue"
 echo 'SPSC queue PASS (overflow and 500,000 concurrent messages)'
@@ -20,6 +23,6 @@ mkdir "$build/alsa"
 "$compiler" "${flags[@]}" -shared -fPIC -isystem "$MPC_SDK/framework" plugin/src/plugin.cpp -o "$build/plugin.so" -ldl -pthread
 "$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/vst_integration.cpp -o "$build/integration" -ldl -pthread
 LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/integration" "$build/plugin.so"
-echo 'VST2 / worker / simulated ALSA PASS (16 channels, 2 ports, 8 lifecycles)'
+echo 'VST2 / worker / simulated ALSA PASS (16 channels, 2 ports, repeated lifecycles, saved patterns and custom-route panic)'
 "${NODE:-node}" tests/project.test.mjs
 "${NODE:-node}" --check editor/app.mjs

@@ -5,7 +5,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 plugin = Path("plugin/build/Jerzy - VST - Jerzy MIDI Live")
-output = Path("artifacts/Jerzy-MIDI-Live-0.1.0-SD.zip")
+output = Path("artifacts/Jerzy-MIDI-Live-0.2.0-SD.zip")
 pending = output.with_suffix(".tmp")
 with ZipFile(pending, "w", ZIP_DEFLATED) as archive:
     for source in sorted(plugin.rglob("*")):

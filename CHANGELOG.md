@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 0.2.0 · prototyp
+
+- Dwa niezależne, zapisywane patterny edytowane w natywnych zakładkach.
+- Własny port, kanał, długość i velocity każdego patternu.
+- Wspólny transport dla demo i patternów oraz Panic dla tras użytych przez patterny.
+- Test odtworzenia patternów i routingu po wczytaniu stanu VST2.
+
 ## 0.1.0 · prototyp · 2026-12-02
 
 - Instrument VST2 do testowania transportu MPC i routingu przez ALSA, z dwoma portami i 16 kanałami.
