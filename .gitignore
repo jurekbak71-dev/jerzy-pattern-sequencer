@@ -1,0 +1,6 @@
+/plugin/build/
+/plugin/dist/
+/artifacts/
+/node_modules/
+/.sdk/
+__pycache__/
