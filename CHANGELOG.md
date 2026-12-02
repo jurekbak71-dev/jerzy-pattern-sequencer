@@ -18,3 +18,9 @@
 - Pakiet SD dla ARM64 i ARMv7, walidacja SDK, skórka sterowania i konfiguracja Q-Link.
 - Prototyp przeglądarkowy Piano Roll i Playlist, powiązane patterny, Make Unique, Undo/Redo i wersjonowane pliki JSON.
 - Testy silnika, wątku wyjścia, kolejki, modelu danych i edycji w Chromium.
+
+## Rozwój po 0.2.1 · bez wydania sprzętowego
+
+- Wyodrębniono model Song dla niezależnych patternów, nut i instancji Playlist.
+- Dodano lokalny test połączonego odtwarzania i Make Unique.
+- Zidentyfikowano granicę oficjalnego API dotyku przed projektowaniem natywnego Piano Roll.

@@ -15,6 +15,9 @@ echo 'Scheduler PASS'
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/pattern_scheduler.cpp -o "$build/patterns"
 "$build/patterns"
 echo 'Pattern scheduler PASS'
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/song_engine.cpp -o "$build/song"
+"$build/song"
+echo 'Song model and playback PASS'
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/midi_queue.cpp -o "$build/queue" -pthread
 "$build/queue"
 echo 'SPSC queue PASS (overflow and 500,000 concurrent messages)'

@@ -1,0 +1,11 @@
+# Granica natywnego edytora po próbie 0.2.0
+
+Zgłoszenie użytkownika z MPC One G2 potwierdza odtwarzanie obu patternów i przywracanie projektu. Wygląd skórki 0.2.0 oceniono jako słaby. Wersja 0.2.1 poprawia jedynie wygląd i nie jest kolejnym etapem funkcjonalnym.
+
+Oficjalny format TUI.json opisuje akcje `Mouse Down`, `Double Click`, `Enter Pressed` i gotowe kontrolki. `tools/gen_ui.py` przydziela kontrolkom stałe prostokąty. Kod SDK nie wywołuje edytora wtyczki przez `effEditOpen`. Zestaw ten nie dostarcza wtyczce współrzędnych palca w siatce nut, przez co nie wystarcza do swobodnego Piano Roll. [Dokumentacja TUI](https://github.com/inmusic-software/mpc-plugin-builder-sdk/blob/c2a720c87dd68cec2d95fe0382099f9b279c3707/docs/ui-reference.md) · [Framework](https://github.com/inmusic-software/mpc-plugin-builder-sdk/blob/c2a720c87dd68cec2d95fe0382099f9b279c3707/framework/mpc_plugin.h)
+
+W repozytoriach Tuner i Remote istnieją odpowiednio rysowanie w buforze ekranu oraz obsługa dotyku przez evdev. Połączenie tych dwóch technik z wtyczką i przełączaniem okien MPC wymaga oddzielnej próby na One G2. Do czasu potwierdzenia nie ma paczki, którą można rzetelnie nazwać natywnym Piano Roll. [Tuner](https://github.com/jacob-sabella/mpc-vst-tuner/tree/b589ed5bc1432ac3bb09e17549d8ef869c2b8f07/src) · [Remote](https://github.com/jacob-sabella/mpc-addin-remote/tree/77480c6f59c55f2db9862ea826865531f5389a64/src)
+
+Nowy `song_engine.hpp` jest wyodrębnionym modelem muzycznym. Obsługuje niezależne patterny, nuty z czasem trwania i velocity, powiązane klipy, przycięcie, zapętlenie i Make Unique oraz generuje zdarzenia MIDI z pozycji transportu. Jest testowany poza urządzeniem. Aktualny kod używa alokujących kontenerów i służy wyłącznie do testów logiki. Przed podłączeniem do callbacku audio potrzebne są ograniczone bufory lub migawki niealokujące wątku audio, synchronizacja zmian z GUI, walidacja danych, zapis stanu hosta i pełniejsza obsługa nakładających się nut.
+
+Praktyczne kryterium następnego pakietu to załadowanie na urządzeniu projektu utworzonego z poziomu edytora i odtworzenie jego powiązanych klipów przez ALSA. Kolejne kryterium to edytowanie nut na ekranie MPC z rzeczywistym przechwyceniem współrzędnych. Dopiero po tych próbach można połączyć pełny przepływ komponowania bez komputera.
