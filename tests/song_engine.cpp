@@ -24,13 +24,13 @@ int main() {
     Song copy = song;
     assert(copy.pattern(linked).notes.size() == 4);
     std::vector<Message> out;
-    SongScheduler sequencer;
+    SongScheduler sequencer(song);
     auto emit = [&](Message m) { out.push_back(m); };
-    sequencer.process({true, 0, .1, 0, 0}, song, emit);
+    sequencer.process({true, 0, .1, 0, 0}, emit);
     assert(out.size() == 1 && out[0].data1 == 36);
-    sequencer.process({true, .1, .2, 0, 0}, song, emit);
+    sequencer.process({true, .1, .2, 0, 0}, emit);
     assert(out.size() == 1);
-    sequencer.process({false, .3, .1, 0, 0}, song, emit);
+    sequencer.process({false, .3, .1, 0, 0}, emit);
     assert(out.size() == 2 && out.back().status == 0x80);
     assert(song.events(4000, 4004).empty());
 }

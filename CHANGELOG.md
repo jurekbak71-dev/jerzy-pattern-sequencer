@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 0.3.0 · próba Playlist na MPC
+
+- Silnik Playlist jest podłączony do VST2 i wysyła MIDI przez istniejące porty ALSA.
+- Utwór testowy zawiera dwie niezależne długości patternów, powiązane instancje i Make Unique.
+- Przełącznik Song zachowuje stan w projekcie. Test VST2 sprawdza routing i dodatkową nutę unikalnej instancji.
+
+
 ## 0.2.1 · skórka MPC
 
 - Wizualny podział kroków, routingu i pętli. Osobne akcenty kolorystyczne patternów A i B.

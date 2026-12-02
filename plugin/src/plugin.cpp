@@ -2,15 +2,34 @@
 #include "alsa_output.hpp"
 #include "midi_queue.hpp"
 #include "pattern_scheduler.hpp"
+#include "song_engine.hpp"
 
 #include <chrono>
 #include <thread>
 
 namespace {
 
+jerzy::Song testSong() {
+    jerzy::Song song;
+    auto drums = song.createPattern("Drums", 16, 0, 0);
+    auto bass = song.createPattern("Bass", 12, 1, 0);
+    song.addNote(drums, 0, 1, 36, 110);
+    song.addNote(drums, 4, 1, 38, 100);
+    song.addNote(drums, 8, 1, 36, 105);
+    song.addNote(drums, 12, 1, 38, 100);
+    song.addNote(bass, 0, 8, 48, 96);
+    song.addNote(bass, 8, 4, 43, 88);
+    song.place(drums, 0, 32, 0);
+    auto second = song.place(drums, 32, 32, 0);
+    song.place(bass, 0, 60, 1);
+    auto unique = song.makeUnique(second);
+    song.addNote(unique, 2, 1, 42, 75);
+    return song;
+}
+
 class JerzyMidiLive : public mpc::Plugin {
 public:
-    JerzyMidiLive() : Plugin(info()) {
+    JerzyMidiLive() : Plugin(info()), song_(testSong()), songScheduler_(song_) {
         add("reserved", "Ready", mpc::Param::Kind::Bool, 0, 1, 0, false);
         add("enabled", "Enabled", mpc::Param::Kind::Bool, 0, 1, 0);
         add("transpose", "Transpose", mpc::Param::Kind::Int, -12, 12, 0);
@@ -32,6 +51,7 @@ public:
                 param("step_" + number, number, -1, 127, step == 0 ? (lane == 0 ? 36 : 48) : -1);
             }
         }
+        add("song_mode", "Song", mpc::Param::Kind::Bool, 0, 1, 0, false);
         worker_ = std::thread([this] { outputLoop(); });
     }
 
@@ -72,11 +92,14 @@ public:
             if (!queue_.push(event)) state_.store(State::Fault);
         };
         const bool patternMode = getBool(5);
-        if (reset_.exchange(false) || patternMode != wasPatternMode_) {
+        const bool songMode = getBool(songModeIndex);
+        if (reset_.exchange(false) || patternMode != wasPatternMode_ || songMode != wasSongMode_) {
             scheduler_.stop(emit);
             patternScheduler_.stop(emit);
+            songScheduler_.stop(emit);
         }
         wasPatternMode_ = patternMode;
+        wasSongMode_ = songMode;
         const bool panic = getBool(4);
         if (panic && !wasPanic_) panicRequest_.store(true);
         wasPanic_ = panic;
@@ -88,12 +111,14 @@ public:
             t.ppqPos, ctx.numFrames * t.bpm / (60.0 * ctx.sampleRate),
             hasLoop ? t.cycleStartPpq : 0.0, hasLoop ? t.cycleEndPpq : 0.0
         };
-        if (patternMode) patternScheduler_.process(block, readPatterns(), getInt(2), emit);
+        if (songMode) songScheduler_.process(block, emit);
+        else if (patternMode) patternScheduler_.process(block, readPatterns(), getInt(2), emit);
         else scheduler_.process(block, getInt(2), getInt(3), emit);
     }
 
 private:
     static constexpr int firstPattern = 6;
+    static constexpr int songModeIndex = 30;
     static constexpr int patternFields = 4;
     static constexpr int patternParams = patternFields + jerzy::Pattern::stepCount;
 
@@ -120,7 +145,7 @@ private:
         result.name = "Jerzy MIDI Live";
         result.vendor = "Jerzy";
         result.uniqueId = MPC_FOURCC('J', 'r', 'P', '1');
-        result.version = 201;
+        result.version = 300;
         result.isInstrument = true;
         result.numInputs = 0;
         result.numOutputs = 2;
@@ -194,6 +219,8 @@ private:
         if (sentNotes) panic();
     }
 
+    jerzy::Song song_;
+    jerzy::SongScheduler songScheduler_;
     jerzy::Scheduler scheduler_;
     jerzy::PatternScheduler patternScheduler_;
     jerzy::MidiQueue queue_;
@@ -203,6 +230,7 @@ private:
     std::atomic<bool> panicRequest_{false};
     std::atomic<bool> shutdown_{false};
     bool wasPatternMode_ = false;
+    bool wasSongMode_ = false;
     bool wasPanic_ = false;
     std::thread worker_;
 };

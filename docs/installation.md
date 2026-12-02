@@ -1,4 +1,4 @@
-# Jerzy MIDI Live 0.2.1 na karcie SD
+# Jerzy MIDI Live 0.3.0 na karcie SD
 
 1. Sprawdź, czy MPC ma OS 3.10.1 lub nowszy i włącz **Preferences → Enhancements (Beta) → Enable Enhancements → External Plugin Support**.
 2. Rozpakuj archiwum SD do katalogu głównego karty. Sprawdź ścieżkę `VST2 Plugins/Jerzy - VST - Jerzy MIDI Live/plugin.json`.
@@ -19,3 +19,13 @@ Zapisz projekt MPC, zamknij go i otwórz ponownie. Sprawdź nuty i routing obu p
 Jeśli po wymianie skórka pokazuje poprzednią kartę, uruchom MPC ponownie, żeby odświeżyć widok. Wersja formatu skórki pozostaje 0.1.0.0 zgodnie z wymaganiem walidatora SDK.
 
 W 0.2.1 wysokość nuty i velocity zmienia się poziomym przeciągnięciem suwaka lub pokrętłem Q-Link. Nazwa nuty i pauza **Rest** nadal są wyświetlane w każdym kroku.
+
+## Próba Playlist 0.3.0 na MPC One G2
+
+1. Zainstaluj folder wtyczki z ZIP na kartę SD. Po wymianie skórki zamknij instancję i uruchom MPC ponownie.
+2. W projekcie ustaw istniejące dwa odbiorniki na **Monitor → In**. Dla tej próby perkusja korzysta z **Jerzy A / kanał 1**, bas z **Jerzy B / kanał 1**.
+3. W zakładce **MIDI** ustaw **Enabled → On** oraz **Song → On**. Wciśnij PLAY START od początku sekwencji MPC. Tempo pochodzi z MPC.
+4. Przy 120 BPM perkusja powtarza jednotaktowy wzór przez cztery takty. Bas ma pattern długości trzech ćwierćnut i instancję długości piętnastu ćwierćnut. Na początku taktu 3 druga instancja perkusji zawiera dodatkowy hi-hat MIDI 42 w połowie pierwszej ćwierćnuty. To test powiązania patternów oraz Make Unique w silniku.
+5. Wciśnij STOP, zmień pozycję i sprawdź, czy nie zostają zawieszone nuty. Zapisz projekt i otwórz go ponownie. **Song** powinien pozostać włączony.
+
+Utwór testowy jest na tę próbę zaszyty w bibliotece VST. Natychmiastowa edycja nut i bloków na ekranie MPC nie jest jeszcze podłączona. Zakładki **Pat A** i **Pat B** działają po wyłączeniu **Song** i włączeniu **Patterns**.

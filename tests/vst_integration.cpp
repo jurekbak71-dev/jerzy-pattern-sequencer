@@ -104,6 +104,33 @@ int main(int argc, char** argv) {
     restored->dispatcher(restored, effMainsChanged, 0, 0, nullptr, 0);
     restored->dispatcher(restored, effClose, 0, 0, nullptr, 0);
 
+    auto* arranged = entry(host);
+    arranged->dispatcher(arranged, effSetSampleRate, 0, 0, nullptr, 44100);
+    arranged->dispatcher(arranged, effMainsChanged, 0, 1, nullptr, 0);
+    arranged->setParameter(arranged, 1, 1);
+    arranged->setParameter(arranged, 30, 1);
+    transport.ppqPos = 0;
+    transport.flags |= kVstTransportPlaying;
+    const int drumBefore = delivered(0, 0, 0);
+    const int bassBefore = delivered(0, 1, 0);
+    deadline = std::chrono::steady_clock::now() + 1s;
+    while ((delivered(0, 0, 0) == drumBefore || delivered(0, 1, 0) == bassBefore) &&
+           std::chrono::steady_clock::now() < deadline) {
+        arranged->processReplacing(arranged, nullptr, audio, 128);
+        std::this_thread::sleep_for(1ms);
+    }
+    assert(delivered(0, 0, 0) > drumBefore && lastNote(0, 0) == 36 * 128 + 110);
+    assert(delivered(0, 1, 0) > bassBefore && lastNote(1, 0) == 48 * 128 + 96);
+    transport.ppqPos = 8.5;
+    deadline = std::chrono::steady_clock::now() + 1s;
+    while (lastNote(0, 0) != 42 * 128 + 75 && std::chrono::steady_clock::now() < deadline) {
+        arranged->processReplacing(arranged, nullptr, audio, 128);
+        std::this_thread::sleep_for(1ms);
+    }
+    assert(lastNote(0, 0) == 42 * 128 + 75);
+    arranged->dispatcher(arranged, effMainsChanged, 0, 0, nullptr, 0);
+    arranged->dispatcher(arranged, effClose, 0, 0, nullptr, 0);
+
     dlclose(library);
     dlclose(fake);
 }

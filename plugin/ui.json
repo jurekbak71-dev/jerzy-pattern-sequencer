@@ -26,6 +26,10 @@
         {
           "param": "Patterns",
           "widget": "switch"
+        },
+        {
+          "param": "Song",
+          "widget": "switch"
         }
       ],
       "background": "midi.png"

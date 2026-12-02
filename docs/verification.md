@@ -1,5 +1,12 @@
 # Raport etapów
 
+## Aktualizacja 0.3.0
+
+- **Wykonano.** Podłączono silnik Song do instrumentu VST2. Wyjście korzysta z dwóch już sprawdzonych sprzętowo portów ALSA. Zakładka MIDI udostępnia Song. Testowy utwór odtwarza perkusję i bas z oddzielnych patternów, powiązane instancje oraz Make Unique.
+- **Zweryfikowano.** Lokalny test integracyjny wywołuje VST2, przetwarza transport i sprawdza wiadomości na symulowanym ALSA. Potwierdza początek perkusji i basu oraz dodatkową nutę unikalnej instancji po skoku do 8,5 ćwierćnuty.
+- **NIEZWERYFIKOWANE.** Routing, odtwarzanie całości i zapis przełącznika Song na One G2 wymagają fizycznej próby. Przykład jest wkompilowany i nie jest jeszcze edytowalną Playlist na ekranie urządzenia.
+- **Artefakty.** [Pakiet SD](../artifacts/Jerzy-MIDI-Live-0.3.0-SD.zip) · [Testy](../artifacts/tests-0.3.0.log) · [Build](../artifacts/build-0.3.0.log).
+
 ## Aktualizacja 0.2.1
 
 - **Sprzęt, relacja użytkownika dla 0.2.0.** Użytkownik potwierdził działanie wersji na MPC One G2 i zgłosił, że wygląd interfejsu wymaga poprawy. Poszczególnych prób odbiorczych tej wersji nie udokumentowano oddzielnie.

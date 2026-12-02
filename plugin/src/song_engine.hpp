@@ -85,26 +85,37 @@ private:
 };
 class SongScheduler {
 public:
-    template<class Emit> void process(Block block, const Song& song, Emit emit) {
+    explicit SongScheduler(const Song& song) : timeline_(song.events(0, 4096)) {}
+    template<class Emit> void process(Block block, Emit emit) {
         window_.process(block, [&](double from, double to) {
-            for (const auto& event : song.events(from * 4, to * 4)) {
+            for (const auto& event : timeline_) {
+                if (event.time < from * 4 || event.time >= to * 4) continue;
                 auto midi = event.midi;
-                if (event.on) { emit(midi); active_.push_back(midi); }
-                else {
-                    auto match = std::find_if(active_.begin(), active_.end(), [&](Message m) {
-                        return m.port == midi.port && m.status == midi.status && m.data1 == midi.data1;
-                    });
-                    if (match != active_.end()) { midi.status = (midi.status & 15) | 0x80; midi.data2 = 0; emit(midi); active_.erase(match); }
+                if (event.on) {
+                    if (activeCount_ >= active_.size()) continue;
+                    emit(midi); active_[activeCount_++] = midi;
+                } else {
+                    for (size_t i = 0; i < activeCount_; ++i) {
+                        if (active_[i].port != midi.port || active_[i].status != midi.status || active_[i].data1 != midi.data1) continue;
+                        midi.status = (midi.status & 15) | 0x80; midi.data2 = 0; emit(midi);
+                        active_[i] = active_[--activeCount_];
+                        break;
+                    }
                 }
             }
-        }, [&] { stop(emit); });
+        }, [&] { release(emit); });
     }
-    template<class Emit> void stop(Emit emit) {
-        for (auto midi : active_) { midi.status = (midi.status & 15) | 0x80; midi.data2 = 0; emit(midi); }
-        active_.clear(); window_.clear();
-    }
+    template<class Emit> void stop(Emit emit) { release(emit); window_.clear(); }
 private:
+    template<class Emit> void release(Emit emit) {
+        for (size_t i = 0; i < activeCount_; ++i) {
+            auto midi = active_[i]; midi.status = (midi.status & 15) | 0x80; midi.data2 = 0; emit(midi);
+        }
+        activeCount_ = 0;
+    }
     TransportWindow window_;
-    std::vector<Message> active_;
+    std::vector<SongEvent> timeline_;
+    std::array<Message, 256> active_{};
+    size_t activeCount_ = 0;
 };
 }
