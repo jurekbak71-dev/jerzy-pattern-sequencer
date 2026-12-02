@@ -1,5 +1,10 @@
 # Historia zmian
 
+## 0.2.1 · skórka MPC
+
+- Wizualny podział kroków, routingu i pętli. Osobne akcenty kolorystyczne patternów A i B.
+- Suwaki z czytelnymi wartościami nut i velocity. Mapowania Q-Link i stan VST2 zachowane.
+
 ## 0.2.0 · prototyp
 
 - Dwa niezależne, zapisywane patterny edytowane w natywnych zakładkach.

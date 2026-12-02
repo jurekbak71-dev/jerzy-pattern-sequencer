@@ -120,7 +120,7 @@ private:
         result.name = "Jerzy MIDI Live";
         result.vendor = "Jerzy";
         result.uniqueId = MPC_FOURCC('J', 'r', 'P', '1');
-        result.version = 200;
+        result.version = 201;
         result.isInstrument = true;
         result.numInputs = 0;
         result.numOutputs = 2;

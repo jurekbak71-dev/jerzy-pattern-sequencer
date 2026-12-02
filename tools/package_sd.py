@@ -1,11 +1,13 @@
 """Create an SD-root ZIP from the SDK-validated plugin folder."""
 
+import json
 import os
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 plugin = Path("plugin/build/Jerzy - VST - Jerzy MIDI Live")
-output = Path("artifacts/Jerzy-MIDI-Live-0.2.0-SD.zip")
+version = json.loads((plugin / "plugin.json").read_text())["version"]
+output = Path("artifacts") / f"Jerzy-MIDI-Live-{version}-SD.zip"
 pending = output.with_suffix(".tmp")
 with ZipFile(pending, "w", ZIP_DEFLATED) as archive:
     for source in sorted(plugin.rglob("*")):

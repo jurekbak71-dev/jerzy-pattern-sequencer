@@ -17,7 +17,7 @@
         },
         {
           "param": "Velocity",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "Panic",
@@ -27,42 +27,43 @@
           "param": "Patterns",
           "widget": "switch"
         }
-      ]
+      ],
+      "background": "midi.png"
     },
     {
       "name": "Pat A",
       "controls": [
         {
           "param": "A 1",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A 2",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A 3",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A 4",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A 5",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A 6",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A 7",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A 8",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "A Port",
@@ -78,44 +79,45 @@
         },
         {
           "param": "A Velocity",
-          "widget": "knob"
+          "widget": "fader"
         }
-      ]
+      ],
+      "background": "pattern-a.png"
     },
     {
       "name": "Pat B",
       "controls": [
         {
           "param": "B 1",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B 2",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B 3",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B 4",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B 5",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B 6",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B 7",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B 8",
-          "widget": "knob"
+          "widget": "fader"
         },
         {
           "param": "B Port",
@@ -131,9 +133,20 @@
         },
         {
           "param": "B Velocity",
-          "widget": "knob"
+          "widget": "fader"
         }
-      ]
+      ],
+      "background": "pattern-b.png"
     }
-  ]
+  ],
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff63d5c6"
+  },
+  "style": {
+    "background": "ff10191d",
+    "text": "fff3faf9",
+    "muted": "ffb2c5c6",
+    "accent": "ff7ce9d5"
+  }
 }

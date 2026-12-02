@@ -1,5 +1,12 @@
 # Raport etapów
 
+## Aktualizacja 0.2.1
+
+- **Sprzęt, relacja użytkownika dla 0.2.0.** Użytkownik potwierdził działanie wersji na MPC One G2 i zgłosił, że wygląd interfejsu wymaga poprawy. Poszczególnych prób odbiorczych tej wersji nie udokumentowano oddzielnie.
+- **Wykonano.** Układ dwóch sekcji kroków oraz osobnej sekcji routingu i pętli. Akcent miętowy dla A i bursztynowy dla B. Kroki i velocity są teraz suwakami z podpisem i wartością. Zachowano mapowania Q-Link, identyfikatory parametrów i dotychczasowe zachowanie silnika.
+- **Testy.** Kompilacja ARM, walidacja SDK i regresja sekwencera na lokalnym symulatorze ALSA. Wygląd skórki i obsługę suwaków na fizycznym One G2 trzeba sprawdzić po instalacji.
+- **Źródła i artefakty.** [Projekt skórki](../plugin/ui.json) · [Generator teł](../tools/draw_skin.py) · [Wynik kompilacji](../artifacts/build-0.2.1.log) · [Log testów](../artifacts/tests-0.2.1.log).
+
 ## Aktualizacja 0.2.0
 
 - **Sprzęt, relacja użytkownika dla 0.1.0.** MPC One G2 wykrywa porty ALSA. Dwie natywne ścieżki grają równocześnie także po zmianie aktywnej ścieżki, gdy odbiorniki mają Monitor → In. Transport, Transpose i Panic działają. Użytkownik potwierdził przywrócenie działającego układu po zapisie oraz wyłączeniu i ponownym włączeniu urządzenia. Test nie obejmował pełnej matrycy 16 kanałów, pomiaru czasu ani nagrania audio.

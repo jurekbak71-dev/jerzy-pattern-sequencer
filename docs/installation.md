@@ -1,4 +1,4 @@
-# Jerzy MIDI Live 0.2.0 na karcie SD
+# Jerzy MIDI Live 0.2.1 na karcie SD
 
 1. Sprawdź, czy MPC ma OS 3.10.1 lub nowszy i włącz **Preferences → Enhancements (Beta) → Enable Enhancements → External Plugin Support**.
 2. Rozpakuj archiwum SD do katalogu głównego karty. Sprawdź ścieżkę `VST2 Plugins/Jerzy - VST - Jerzy MIDI Live/plugin.json`.
@@ -17,3 +17,5 @@ W zakładce **MIDI** ustaw **Enabled** i **Patterns**. **Pat A** i **Pat B** maj
 Zapisz projekt MPC, zamknij go i otwórz ponownie. Sprawdź nuty i routing obu patternów. Przy wymianie 0.1.0 zastąp cały folder wtyczki jedną wersją. Zachowano identyfikator VST2, nazwy portów i wcześniejsze parametry. **Patterns** domyślnie jest wyłączone, co zachowuje tryb demonstracyjny.
 
 Jeśli po wymianie skórka pokazuje poprzednią kartę, uruchom MPC ponownie, żeby odświeżyć widok. Wersja formatu skórki pozostaje 0.1.0.0 zgodnie z wymaganiem walidatora SDK.
+
+W 0.2.1 wysokość nuty i velocity zmienia się poziomym przeciągnięciem suwaka lub pokrętłem Q-Link. Nazwa nuty i pauza **Rest** nadal są wyświetlane w każdym kroku.
