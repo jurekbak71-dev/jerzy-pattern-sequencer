@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jerzy Pattern Sequencer</title>
+<link rel="stylesheet" href="style.css">
+<header>
+  <div class="brand"><strong>Jerzy</strong><span>Pattern Sequencer</span></div>
+  <div class="transport">
+    <button id="play" class="accent">Play</button>
+    <button id="stop">Stop</button>
+    <label>BPM <input id="bpm" type="number" min="20" max="300" value="120"></label>
+    <button id="midi">Wyjścia MIDI</button>
+    <select id="port-a" aria-label="Wyjście A"><option value="">A · brak</option></select>
+    <select id="port-b" aria-label="Wyjście B"><option value="">B · brak</option></select>
+  </div>
+  <div class="files"><button id="save">Zapisz</button><button id="open">Otwórz</button>
+  <input id="file" type="file" accept=".json,application/json" hidden></div>
+</header>
+<main>
+  <aside>
+    <div class="side-head"><strong>Patterny</strong><button id="new" aria-label="Nowy pattern">＋</button></div>
+    <div id="patterns"></div>
+    <div class="properties">
+      <label>Nazwa <input id="name" maxlength="64"></label>
+      <label>Długość <input id="length" type="number" min="1" max="256"></label>
+      <label>Port <select id="port"><option value="0">A</option><option value="1">B</option></select></label>
+      <label>Kanał <input id="channel" type="number" min="1" max="16"></label>
+      <label>Kolor <input id="color" type="color"></label>
+      <button id="drum">Nazwy perkusji</button>
+    </div>
+  </aside>
+  <section class="work">
+    <nav>
+      <div class="tabs"><button id="piano" aria-pressed="true">Piano Roll</button><button id="playlist" aria-pressed="false">Playlist</button></div>
+      <div class="tools">
+        <button id="undo">Cofnij</button><button id="redo">Ponów</button>
+        <button id="copy">Powiel</button><button id="unique">Make Unique</button><button id="delete">Usuń</button>
+      </div>
+    </nav>
+    <div class="navigation">
+      <label>Zoom X <input id="zoom-x" type="range" min="20" max="90" value="42"></label>
+      <label>Zoom Y <input id="zoom-y" type="range" min="20" max="56" value="27"></label>
+      <label>Pozycja <input id="scroll-x" type="range" min="0" max="240" value="0"></label>
+      <label id="vertical-label">Rejestr <input id="scroll-y" type="range" min="0" max="127" value="31"></label>
+    </div>
+    <div id="grid"><canvas id="canvas" aria-label="Obszar edycji nut lub klipów"></canvas></div>
+    <canvas id="velocity-lane" aria-label="Edytor velocity"></canvas>
+    <div class="footer"><output id="message" aria-live="polite">Dotknij siatki, aby dodać nutę. Przeciągnij krawędź, aby zmienić długość.</output>
+      <label id="vel-label">Velocity <input id="velocity" type="range" min="1" max="127" value="96"></label>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.mjs"></script>
+</html>

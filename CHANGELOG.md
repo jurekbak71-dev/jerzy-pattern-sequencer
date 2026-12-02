@@ -1,0 +1,8 @@
+# Historia zmian
+
+## 0.1.0 · prototyp · 2026-12-02
+
+- Instrument VST2 do testowania transportu MPC i routingu przez ALSA, z dwoma portami i 16 kanałami.
+- Pakiet SD dla ARM64 i ARMv7, walidacja SDK, skórka sterowania i konfiguracja Q-Link.
+- Prototyp przeglądarkowy Piano Roll i Playlist, powiązane patterny, Make Unique, Undo/Redo i wersjonowane pliki JSON.
+- Testy silnika, wątku wyjścia, kolejki, modelu danych i edycji w Chromium.

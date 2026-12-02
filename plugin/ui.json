@@ -1,0 +1,14 @@
+{
+  "pages": [
+    {
+      "name": "MIDI",
+      "controls": [
+        {"param": "Ready", "widget": "slider"},
+        {"param": "Enabled", "widget": "switch"},
+        {"param": "Transpose", "widget": "knob"},
+        {"param": "Velocity", "widget": "knob"},
+        {"param": "Panic", "widget": "switch"}
+      ]
+    }
+  ]
+}

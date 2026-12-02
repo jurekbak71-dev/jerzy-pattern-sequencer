@@ -1,0 +1,42 @@
+name: Build and verify
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: inmusic-software/mpc-plugin-builder-sdk
+          ref: c2a720c87dd68cec2d95fe0382099f9b279c3707
+          path: .sdk
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev
+          python -m pip install ziglang==0.15.2
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Tests and package
+        env:
+          MPC_SDK: ${{ github.workspace }}/.sdk
+        run: |
+          tools/test.sh
+          export ZIG="$(python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')"
+          tools/build.sh
+          "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-midi-live.so test --seconds 2 --playing
+      - name: Browser editing
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory editor &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          node tests/editor.browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jerzy-mpc-sd
+          path: artifacts/*SD.zip
