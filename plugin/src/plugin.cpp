@@ -61,7 +61,7 @@ public:
     }
 
     bool formatValue(int index, float, std::string& value) override {
-        if (index >= firstPattern) {
+        if (index >= firstPattern && index < songModeIndex) {
             const int field = (index - firstPattern) % patternParams;
             if (field == 0) {
                 value = getInt(index) == 0 ? "Jerzy A" : "Jerzy B";
@@ -145,7 +145,7 @@ private:
         result.name = "Jerzy MIDI Live";
         result.vendor = "Jerzy";
         result.uniqueId = MPC_FOURCC('J', 'r', 'P', '1');
-        result.version = 300;
+        result.version = 301;
         result.isInstrument = true;
         result.numInputs = 0;
         result.numOutputs = 2;

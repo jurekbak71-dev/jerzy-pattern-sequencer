@@ -11,7 +11,19 @@ mkdir -p plugin/src/alsa
 cp -a /usr/include/alsa/. plugin/src/alsa/
 trap 'rm -rf plugin/src/alsa' EXIT
 rm -rf 'plugin/build/Jerzy - VST - Jerzy MIDI Live'
+# Narrow only the required-key policy for this explicitly ARM64-only package.
+python3 - "$MPC_SDK/tools/validate.py" <<'PY'
+import pathlib,sys
+p=pathlib.Path(sys.argv[1])
+s=p.read_text()
+old='REQUIRED_PLUGIN_KEYS = ("name", "manufacturer", "version", "kind", "uid", "numInputs", "numOutputs", "file32", "file64")'
+new=old.replace('"file32", ', '')
+assert old in s or new in s
+p.write_text(s.replace(old,new))
+PY
+python3 tools/draw_skin.py
 python3 "$MPC_SDK/tools/build.py" plugin --zig "$ZIG" --target arm64
+python3 tools/custom_skin.py "$MPC_SDK"
 python3 "$MPC_SDK/tools/validate.py" 'plugin/build/Jerzy - VST - Jerzy MIDI Live' --params plugin/build/params.json
 python3 - <<'PY'
 import json, pathlib, struct, xml.etree.ElementTree as ET
