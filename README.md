@@ -19,7 +19,7 @@ tools/test.sh
 tools/build.sh
 ```
 
-Skrypt buduje ARMv7 i AArch64, sprawdza pakiet walidatorem SDK i zapisuje ZIP w `artifacts/`. Lokalnie można ustawić `CPATH` na katalog `include` zawierający nagłówki ALSA. Na ARM uruchomieniowo potrzebna jest systemowa `libasound.so.2`.
+Skrypt buduje wyłącznie AArch64 (MPC One Gen 2) oraz lokalną bibliotekę testową, sprawdza pakiet walidatorem SDK i zapisuje ZIP w `artifacts/`. Skrypt kopiuje publiczne nagłówki ALSA z /usr/include/alsa do tymczasowego katalogu projektu na czas kompilacji Zig. Na ARM uruchomieniowo potrzebna jest systemowa `libasound.so.2`.
 
 ## Edytor przeglądarkowy
 

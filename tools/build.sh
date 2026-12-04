@@ -6,7 +6,25 @@ cd "$(dirname "$0")/.."
 test "$(git -C "$MPC_SDK" rev-parse HEAD)" = c2a720c87dd68cec2d95fe0382099f9b279c3707
 test "$("$ZIG" version)" = 0.15.2
 mkdir -p artifacts
-python3 "$MPC_SDK/tools/build.py" plugin --zig "$ZIG" --target all
+# Copy only architecture-neutral public ALSA headers, not host libc headers.
+mkdir -p plugin/src/alsa
+cp -a /usr/include/alsa/. plugin/src/alsa/
+trap 'rm -rf plugin/src/alsa' EXIT
+rm -rf 'plugin/build/Jerzy - VST - Jerzy MIDI Live'
+python3 "$MPC_SDK/tools/build.py" plugin --zig "$ZIG" --target arm64
 python3 "$MPC_SDK/tools/validate.py" 'plugin/build/Jerzy - VST - Jerzy MIDI Live' --params plugin/build/params.json
+python3 - <<'PY'
+import json, pathlib, struct, xml.etree.ElementTree as ET
+p=pathlib.Path("plugin/build/Jerzy - VST - Jerzy MIDI Live")
+m=json.loads((p/"plugin.json").read_text())
+assert "file32" not in m
+b=(p/m["file64"]).read_bytes()
+assert b[:5]==b"\x7fELF\x02" and struct.unpack_from("<H",b,18)[0]==183
+assert not list((p/"VST").glob("*arm32*"))
+for name in ("TUI.json","Q-Links.json"):
+    assert (p/"Plugin Skins"/name).is_file()
+assert ET.parse(p/"version.xml").getroot().findtext("uiversion")=="0.1.0.0"
+print("ARM64 ELF and required skin verified")
+PY
 python3 "$MPC_SDK/tools/package.py" plugin --out artifacts
 python3 tools/package_sd.py

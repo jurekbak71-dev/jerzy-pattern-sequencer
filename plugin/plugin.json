@@ -8,7 +8,6 @@
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Tools",
-  "file32": "VST/jerzy-midi-live-arm32.so",
   "file64": "VST/jerzy-midi-live-arm64.so",
   "description": "Transport-driven MIDI patterns and linked song arrangement test"
 }
