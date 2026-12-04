@@ -31,6 +31,21 @@ jobs:
           export ZIG="$(python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')"
           tools/build.sh
           "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-midi-live.so test --seconds 2 --playing
+      - name: Extended sequencer transport checks
+        env:
+          MPC_SDK: ${{ github.workspace }}/.sdk
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/host-logs
+          for block in 32 64 96 128 192 256 512; do
+            timeout 180 "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-midi-live.so test --seconds 2 --playing --block "$block" --seed "$block" | tee "artifacts/host-logs/$block.log"
+            grep -q '^Result: PASS' "artifacts/host-logs/$block.log"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: host-simulation-logs
+          path: artifacts/host-logs/
       - name: Browser editing
         run: |
           python -m http.server 8765 --bind 127.0.0.1 --directory editor &
