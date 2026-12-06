@@ -30,6 +30,10 @@
         {
           "param": "Song",
           "widget": "switch"
+        },
+        {
+          "param": "Live Thru",
+          "widget": "switch"
         }
       ],
       "background": "midi.png"

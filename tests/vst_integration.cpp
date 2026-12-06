@@ -131,6 +131,35 @@ int main(int argc, char** argv) {
     arranged->dispatcher(arranged, effMainsChanged, 0, 0, nullptr, 0);
     arranged->dispatcher(arranged, effClose, 0, 0, nullptr, 0);
 
+    // Real VST MIDI input -> ALSA output, independent of transport.
+    auto* live=entry(host);
+    live->dispatcher(live,effSetSampleRate,0,0,nullptr,44100);
+    live->dispatcher(live,effMainsChanged,0,1,nullptr,0);
+    live->setParameter(live,1,1);
+    live->setParameter(live,31,1);
+    transport.flags &= ~kVstTransportPlaying;
+    // Allow worker to open ALSA.
+    for(int i=0;i<30;++i){live->processReplacing(live,nullptr,audio,128);std::this_thread::sleep_for(1ms);}
+    auto send=[&](int status,int pitch,int vel){
+        VstMidiEvent note{}; note.type=kVstMidiType; note.byteSize=sizeof(note);
+        note.midiData[0]=static_cast<char>(status);note.midiData[1]=static_cast<char>(pitch);note.midiData[2]=static_cast<char>(vel);
+        VstEvents events{};events.numEvents=1;events.events[0]=reinterpret_cast<VstEvent*>(&note);
+        live->dispatcher(live,effProcessEvents,0,0,&events,0);
+        live->processReplacing(live,nullptr,audio,128);
+    };
+    for(auto pitch:{60,72}){
+        const int vel=pitch==60?35:115;
+        send(0x90,pitch,vel);
+        auto limit=std::chrono::steady_clock::now()+1s;
+        while(lastNote(0,0)!=unsigned(pitch*128+vel)&&std::chrono::steady_clock::now()<limit)std::this_thread::sleep_for(1ms);
+        assert(lastNote(0,0)==unsigned(pitch*128+vel));
+        const int before=delivered(1,0,0);
+        send(0x80,pitch,0);
+        limit=std::chrono::steady_clock::now()+1s;
+        while(delivered(1,0,0)==before&&std::chrono::steady_clock::now()<limit)std::this_thread::sleep_for(1ms);
+        assert(delivered(1,0,0)==before+1);
+    }
+    live->dispatcher(live,effClose,0,0,nullptr,0);
     dlclose(library);
     dlclose(fake);
 }

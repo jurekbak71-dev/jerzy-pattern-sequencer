@@ -52,6 +52,7 @@ public:
             }
         }
         add("song_mode", "Song", mpc::Param::Kind::Bool, 0, 1, 0, false);
+        add("live_thru", "Live Thru", mpc::Param::Kind::Bool, 0, 1, 0, false);
         worker_ = std::thread([this] { outputLoop(); });
     }
 
@@ -93,13 +94,16 @@ public:
         };
         const bool patternMode = getBool(5);
         const bool songMode = getBool(songModeIndex);
-        if (reset_.exchange(false) || patternMode != wasPatternMode_ || songMode != wasSongMode_) {
+        const bool live = getBool(31);
+        if (reset_.exchange(false) || patternMode != wasPatternMode_ || songMode != wasSongMode_ || live != wasLive_) {
             scheduler_.stop(emit);
             patternScheduler_.stop(emit);
             songScheduler_.stop(emit);
+            releaseLive(emit);
         }
         wasPatternMode_ = patternMode;
         wasSongMode_ = songMode;
+        wasLive_ = live;
         const bool panic = getBool(4);
         if (panic && !wasPanic_) panicRequest_.store(true);
         wasPanic_ = panic;
@@ -111,12 +115,42 @@ public:
             t.ppqPos, ctx.numFrames * t.bpm / (60.0 * ctx.sampleRate),
             hasLoop ? t.cycleStartPpq : 0.0, hasLoop ? t.cycleEndPpq : 0.0
         };
-        if (songMode) songScheduler_.process(block, emit);
+        if (live) {
+            if (!enabled) releaseLive(emit);
+            else for (int i=0; i<ctx.numMidiEvents; ++i) {
+                const auto& e=ctx.midi[i];
+                if (e.size < 3) continue;
+                const int kind=e.data[0]&0xf0, ch=e.data[0]&15, pitch=e.data[1]&127;
+                if (kind!=0x80 && kind!=0x90) continue;
+                auto& voice=liveVoices_[ch*128+pitch];
+                if (voice.active) {
+                    auto off=voice.note; off.status=(off.status&15)|0x80; off.data2=0; emit(off);
+                    voice.active=false;
+                }
+                if (kind==0x90 && e.data[2]) {
+                    const auto p=readPatterns()[0];
+                    // Preserve incoming velocity, with the global velocity control as gain (90 = unity).
+                    voice.note={p.port,static_cast<uint8_t>(0x90|p.channel),
+                        static_cast<uint8_t>(std::clamp(pitch+getInt(2),0,127)),
+                        static_cast<uint8_t>(std::clamp((int(e.data[2])*getInt(3)+45)/90,1,127))};
+                    voice.active=true; emit(voice.note);
+                }
+            }
+        }
+        else if (songMode) songScheduler_.process(block, emit);
         else if (patternMode) patternScheduler_.process(block, readPatterns(), getInt(2), emit);
         else scheduler_.process(block, getInt(2), getInt(3), emit);
     }
 
 private:
+    struct LiveVoice { jerzy::Message note{}; bool active=false; };
+    std::array<LiveVoice,2048> liveVoices_{};
+    bool wasLive_=false;
+    template<class Emit> void releaseLive(Emit emit) {
+        for(auto& v:liveVoices_) if(v.active) {
+            auto off=v.note; off.status=(off.status&15)|0x80; off.data2=0; emit(off); v.active=false;
+        }
+    }
     static constexpr int firstPattern = 6;
     static constexpr int songModeIndex = 30;
     static constexpr int patternFields = 4;
@@ -145,7 +179,7 @@ private:
         result.name = "Jerzy MIDI Live";
         result.vendor = "Jerzy";
         result.uniqueId = MPC_FOURCC('J', 'r', 'P', '1');
-        result.version = 301;
+        result.version = 302;
         result.isInstrument = true;
         result.numInputs = 0;
         result.numOutputs = 2;
