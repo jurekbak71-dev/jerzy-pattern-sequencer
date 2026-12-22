@@ -31,3 +31,11 @@
 - Wyodrębniono model Song dla niezależnych patternów, nut i instancji Playlist.
 - Dodano lokalny test połączonego odtwarzania i Make Unique.
 - Zidentyfikowano granicę oficjalnego API dotyku przed projektowaniem natywnego Piano Roll.
+
+## Eksperymentalny most MPC — 2026-12-22 (edytor, bez wydania VST2)
+
+- Eksport wybranego patternu z Piano Roll lub ścieżki z Playlist do pliku
+  .mpcpattern; zachowuje pozycje, długości, pitch i velocity, powtórzenia oraz przycięcia.
+- Blokada pustego eksportu, pomieszanych tras i nadmiernej liczby zdarzeń.
+- Testy modelu i eksportu. Import na sprzęcie MPC One 3.11 wymaga potwierdzenia.
+- Szczegóły: docs/mpc-pattern-export.md.

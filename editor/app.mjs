@@ -1,5 +1,6 @@
 import {History, freshProject, makeUnique, newPattern, nextId, place, readProject} from './project.mjs';
 import {Transport} from './transport.mjs';
+import {exportMpcPattern} from './mpc-export.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -228,6 +229,7 @@ function refresh() {
 function updateSelection() {
   const item = selected();
   $('unique').disabled = mode !== 'playlist' || !item;
+  $('mpc-export').disabled = mode === 'playlist' && !item;
   $('copy').disabled = !item;
   $('delete').disabled = !item;
   $('vel-label').hidden = mode !== 'piano';
@@ -408,6 +410,19 @@ $('save').onclick = () => {
   link.download = 'jerzy-project.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$('mpc-export').onclick = () => {
+  try {
+    const selection = mode === 'piano' ? {kind: 'pattern', id: current().id} : {kind: 'lane', lane: selected()?.lane};
+    const result = exportMpcPattern(history.project, selection);
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([result.content], {type: 'application/json'}));
+    link.href = url;
+    link.download = result.filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    message(`Eksport MPC: ${result.notes} nut, ${result.bars} taktów (4/4). Wczytaj do pustej ścieżki MPC.`);
+  } catch (error) { message(error.message); }
 };
 $('open').onclick = () => $('file').click();
 $('file').onchange = async () => {

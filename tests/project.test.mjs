@@ -58,3 +58,37 @@ test('browser transport sends exact selected MIDI channel and releases notes on 
   assert.deepEqual(sent.slice(-2), [[0x91, 36, 94], [0x81, 36, 0]]);
   assert.equal(transport.position, null);
 });
+
+test('MPC export preserves exact tick positions, duration, pitch, and velocity without changing the project', async () => {
+  const {exportMpcPattern} = await import('../editor/mpc-export.mjs');
+  const song = freshProject();
+  const original = JSON.stringify(song);
+  const p = song.patterns[1];
+  const result = exportMpcPattern(song, {kind: 'pattern', id: p.id});
+  assert.match(result.content, /"length":9223372036854775807,/);
+  const {events} = JSON.parse(result.content).pattern;
+  assert.equal(result.notes, 4);
+  assert.equal(result.bars, 1);
+  assert.deepEqual(events.map(n => [n.type, n.time, n.len, n['1'], Math.round(n['2']*127)]),
+    p.notes.map(n => [2050, n.start*240, n.length*240, n.pitch, n.velocity]));
+  assert.equal(JSON.stringify(song), original);
+});
+
+test('MPC arrangement export keeps gaps, stretches/repeats clips and truncates notes at clip ends', async () => {
+  const {exportMpcPattern} = await import('../editor/mpc-export.mjs');
+  const song = freshProject();
+  const p = song.patterns[0];
+  p.length = 12;
+  p.notes = [{id: 5, start: 0, length: 10, pitch: 36, velocity: 127}];
+  song.clips[0].start = 16;
+  song.clips[0].length = 15;
+  const r = exportMpcPattern(song, {kind:'lane', lane:0});
+  assert.equal(r.bars, 2);
+  assert.deepEqual(JSON.parse(r.content).pattern.events.map(n => [n.time,n.len]), [[3840,2400],[6720,720]]);
+  assert.equal(r.notes,2);
+  song.clips[1].lane=0;
+  assert.throws(() => exportMpcPattern(song, {kind:'lane', lane:0}), /różne trasy/);
+  assert.throws(() => exportMpcPattern(song, {kind:'lane', lane:15}), /pusta/);
+  p.notes=[];
+  assert.throws(() => exportMpcPattern(song, {kind:'pattern', id:p.id}), /Brak nut/);
+});
