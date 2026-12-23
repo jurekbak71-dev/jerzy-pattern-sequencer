@@ -3,6 +3,7 @@
 #include "midi_queue.hpp"
 #include "pattern_scheduler.hpp"
 #include "song_engine.hpp"
+#include "mpc_export.hpp"
 
 #include <chrono>
 #include <thread>
@@ -53,12 +54,26 @@ public:
         }
         add("song_mode", "Song", mpc::Param::Kind::Bool, 0, 1, 0, false);
         add("live_thru", "Live Thru", mpc::Param::Kind::Bool, 0, 1, 0, false);
+        add("export_lane", "Export Pattern", mpc::Param::Kind::Int, 0, 1, 0, false);
+        add("export_bars", "Export Bars", mpc::Param::Kind::Int, 1, 16, 1, false);
+        add("export_now", "Save Pattern", mpc::Param::Kind::Bool, 0, 1, 0, false);
+        add("export_status", "Export Status", mpc::Param::Kind::Int, 0, 1, 0, false);
         worker_ = std::thread([this] { outputLoop(); });
+        exportWorker_ = std::thread([this] {
+            while (!shutdown_.load()) {
+                if (exportState_.load(std::memory_order_acquire) == jerzy::ExportStatus::Busy) {
+                    const auto result = jerzy::savePattern(exportJob_, jerzy::moduleExportRoot());
+                    exportState_.store(result, std::memory_order_release);
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        });
     }
 
     ~JerzyMidiLive() override {
         shutdown_.store(true);
         worker_.join();
+        exportWorker_.join();
     }
 
     bool formatValue(int index, float, std::string& value) override {
@@ -74,6 +89,19 @@ public:
                 value = pitch < 0 ? "Rest" : std::string(names[pitch % 12]) + std::to_string(pitch / 12 - 1);
                 return true;
             }
+        }
+        if (index == 32) { value = getInt(32) == 0 ? "A" : "B"; return true; }
+        if (index == 35) {
+            switch(exportState_.load()) {
+            case jerzy::ExportStatus::Idle: value="Ready"; break;
+            case jerzy::ExportStatus::Busy: value="Saving"; break;
+            case jerzy::ExportStatus::Saved: value="Saved"; break;
+            case jerzy::ExportStatus::Empty: value="Empty"; break;
+            case jerzy::ExportStatus::PathError: value="No path"; break;
+            case jerzy::ExportStatus::WriteError: value="IO error"; break;
+            case jerzy::ExportStatus::StopFirst: value="STOP first"; break;
+            }
+            return true;
         }
         if (index != 0) return false;
         switch (state_.load()) {
@@ -108,6 +136,19 @@ public:
         if (panic && !wasPanic_) panicRequest_.store(true);
         wasPanic_ = panic;
         const auto& t = ctx.transport;
+        const bool save = getBool(34);
+        if (!save) exportArmed_ = true;
+        if (save && exportArmed_) {
+            exportArmed_ = false;
+            if (exportState_.load(std::memory_order_acquire) != jerzy::ExportStatus::Busy) {
+                if (!t.valid || t.playing) exportState_.store(jerzy::ExportStatus::StopFirst);
+                else {
+                    const int lane = std::clamp(getInt(32),0,1);
+                    exportJob_ = {readPatterns()[lane],getInt(33),getInt(2),lane};
+                    exportState_.store(jerzy::ExportStatus::Busy,std::memory_order_release);
+                }
+            }
+        }
         const bool hasLoop = t.cycling && t.cycleEndPpq > t.cycleStartPpq;
         const bool enabled = state_.load() == State::Ready && getBool(1) && !panic;
         const jerzy::Block block{
@@ -176,10 +217,10 @@ private:
 
     static mpc::PluginInfo info() {
         mpc::PluginInfo result;
-        result.name = "Jerzy MIDI Live";
+        result.name = "Jerzy Pattern Studio v0.5.0";
         result.vendor = "Jerzy";
-        result.uniqueId = MPC_FOURCC('J', 'r', 'P', '1');
-        result.version = 302;
+        result.uniqueId = MPC_FOURCC('J', 'r', 'P', '5');
+        result.version = 500;
         result.isInstrument = true;
         result.numInputs = 0;
         result.numOutputs = 2;
@@ -267,6 +308,10 @@ private:
     bool wasSongMode_ = false;
     bool wasPanic_ = false;
     std::thread worker_;
+    std::thread exportWorker_;
+    jerzy::ExportJob exportJob_;
+    std::atomic<jerzy::ExportStatus> exportState_{jerzy::ExportStatus::Idle};
+    bool exportArmed_ = false;
 };
 
 }

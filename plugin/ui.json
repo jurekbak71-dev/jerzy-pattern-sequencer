@@ -145,6 +145,28 @@
         }
       ],
       "background": "pattern-b.png"
+    },
+    {
+      "name": "Export",
+      "controls": [
+        {
+          "param": "Export Pattern",
+          "widget": "knob"
+        },
+        {
+          "param": "Export Bars",
+          "widget": "knob"
+        },
+        {
+          "param": "Save Pattern",
+          "widget": "switch"
+        },
+        {
+          "param": "Export Status",
+          "widget": "knob"
+        }
+      ],
+      "background": "export.png"
     }
   ],
   "kit": {

@@ -15,6 +15,9 @@ echo 'Scheduler PASS'
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/pattern_scheduler.cpp -o "$build/patterns"
 "$build/patterns"
 echo 'Pattern scheduler PASS'
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/mpc_export.cpp -o "$build/mpc_export" -ldl
+"$build/mpc_export"
+echo "MPC export and non-overwriting file writes PASS"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/song_engine.cpp -o "$build/song"
 "$build/song"
 echo 'Song model and playback PASS'
@@ -23,9 +26,11 @@ echo 'Song model and playback PASS'
 echo 'SPSC queue PASS (overflow and 500,000 concurrent messages)'
 mkdir "$build/alsa"
 "$compiler" "${flags[@]}" -shared -fPIC tests/fake_alsa.cpp -o "$build/alsa/libasound.so.2"
-"$compiler" "${flags[@]}" -shared -fPIC -isystem "$MPC_SDK/framework" plugin/src/plugin.cpp -o "$build/plugin.so" -ldl -pthread
+mkdir -p "$build/VST2 Plugins/Jerzy Test/VST"
+plugin="$build/VST2 Plugins/Jerzy Test/VST/plugin.so"
+"$compiler" "${flags[@]}" -shared -fPIC -isystem "$MPC_SDK/framework" plugin/src/plugin.cpp -o "$plugin" -ldl -pthread
 "$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/vst_integration.cpp -o "$build/integration" -ldl -pthread
-LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/integration" "$build/plugin.so"
+LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/integration" "$plugin"
 echo 'VST2 / worker / simulated ALSA PASS (16 channels, 2 ports, repeated lifecycles, saved patterns and custom-route panic)'
 "${NODE:-node}" tests/project.test.mjs
 "${NODE:-node}" --check editor/app.mjs

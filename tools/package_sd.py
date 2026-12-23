@@ -5,9 +5,9 @@ import os
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-plugin = Path("plugin/build/Jerzy - VST - Jerzy MIDI Live")
+plugin = Path("plugin/build/Jerzy - VST - Jerzy Pattern Studio v0.5.0")
 version = json.loads((plugin / "plugin.json").read_text())["version"]
-output = Path("artifacts") / f"Jerzy-MIDI-Live-{version}-SD.zip"
+output = Path("artifacts") / f"Jerzy-Pattern-Studio-{version}-SD.zip"
 pending = output.with_suffix(".tmp")
 with ZipFile(pending, "w", ZIP_DEFLATED) as archive:
     for source in sorted(plugin.rglob("*")):

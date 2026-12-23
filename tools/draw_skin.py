@@ -28,13 +28,19 @@ def page(draw, sections, accent):
 def main():
     ASSETS.mkdir(exist_ok=True)
     profiles = {
-        "midi": ("#9eb1c1", [(0, "MIDI OUTPUT", 4), (1, "PLAYBACK", 2)]),
+        "midi": ("#9eb1c1", [(0, "MIDI OUTPUT", 4), (1, "PLAYBACK", 4)]),
+        "export": ("#76dec8", [(0, "EXPORT TO MPC PATTERN — STOP FIRST", 4)]),
         "pattern-a": ("#76dec8", [(0, "STEPS 1–4", 4), (1, "STEPS 5–8", 4), (2, "ROUTING AND LOOP", 4)]),
         "pattern-b": ("#f0bb80", [(0, "STEPS 1–4", 4), (1, "STEPS 5–8", 4), (2, "ROUTING AND LOOP", 4)]),
     }
     for name, (accent, sections) in profiles.items():
         image = Image.new("RGB", (1280, 628), "#10191d")
         page(ImageDraw.Draw(image), sections, accent)
+        if name=="export":
+            d=ImageDraw.Draw(image)
+            d.text((25,210),"1. Choose A/B and bars. STOP transport. Switch Save Pattern ON.",font=HEADING,fill="#d0e7e2")
+            d.text((25,250),"2. Wait for Saved. Switch OFF before another export.",font=HEADING,fill="#d0e7e2")
+            d.text((25,290),"3. Browser > same drive > Jerzy Exports > Load into an empty track.",font=HEADING,fill="#d0e7e2")
         image.save(ASSETS / f"{name}.png", optimize=True)
 
 

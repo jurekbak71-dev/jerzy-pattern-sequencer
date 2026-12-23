@@ -1,13 +1,13 @@
 {
-  "name": "Jerzy MIDI Live",
+  "name": "Jerzy Pattern Studio v0.5.0",
   "manufacturer": "Jerzy",
-  "version": "0.3.2",
+  "version": "0.5.0",
   "format": "vst2",
   "kind": "instrument",
-  "uid": "JrP1",
+  "uid": "JrP5",
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Tools",
-  "file64": "VST/jerzy-midi-live-arm64.so",
-  "description": "Transport-driven MIDI patterns and linked song arrangement test"
+  "file64": "VST/jerzy-pattern-studio-v0-5-0-arm64.so",
+  "description": "Two editable MIDI patterns, live thru, song demo and native MPC pattern export"
 }

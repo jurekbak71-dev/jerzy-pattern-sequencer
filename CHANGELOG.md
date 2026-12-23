@@ -39,3 +39,9 @@
 - Blokada pustego eksportu, pomieszanych tras i nadmiernej liczby zdarzeń.
 - Testy modelu i eksportu. Import na sprzęcie MPC One 3.11 wymaga potwierdzenia.
 - Szczegóły: docs/mpc-pattern-export.md.
+
+## 0.5.0 — Jerzy Pattern Studio (eksperymentalna)
+- Native Export tab writes editable pattern A/B, 1–16 bars, to new .mpcpattern files.
+- Worker-thread file output, stopped transport, arm on OFF, no overwrite.
+- New plugin ID and menu name; keeps prior 0.3.2 source's controls.
+- Hardware import still requires test; no automatic replacement of native GRID.

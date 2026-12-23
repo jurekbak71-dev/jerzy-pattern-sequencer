@@ -4,6 +4,9 @@
 #include <dlfcn.h>
 #include <thread>
 #include <vector>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 
 using namespace std::chrono_literals;
 
@@ -160,6 +163,29 @@ int main(int argc, char** argv) {
         assert(delivered(1,0,0)==before+1);
     }
     live->dispatcher(live,effClose,0,0,nullptr,0);
+    auto* exporter=entry(host);
+    exporter->dispatcher(exporter,effSetSampleRate,0,0,nullptr,44100);
+    exporter->dispatcher(exporter,effMainsChanged,0,1,nullptr,0);
+    transport.flags &= ~kVstTransportPlaying;
+    exporter->processReplacing(exporter,nullptr,audio,128);
+    exporter->setParameter(exporter,10,61.0f/128); // A step 1 = MIDI 60
+    exporter->setParameter(exporter,34,1);
+    exporter->processReplacing(exporter,nullptr,audio,128);
+    const auto root=std::filesystem::path(argv[1]).parent_path().parent_path().parent_path().parent_path()/"Jerzy Exports";
+    deadline=std::chrono::steady_clock::now()+2s;
+    std::string file;
+    while(std::chrono::steady_clock::now()<deadline) {
+        if(std::filesystem::exists(root))
+            for(auto& f:std::filesystem::directory_iterator(root)) {
+                std::ifstream in(f.path());
+                file.assign(std::istreambuf_iterator<char>(in),{});
+            }
+        if(file.find("]}}")!=std::string::npos) break;
+        std::this_thread::sleep_for(10ms);
+    }
+    assert(file.find("\"time\":0,\"len\":180,\"1\":60")!=std::string::npos);
+    exporter->dispatcher(exporter,effMainsChanged,0,0,nullptr,0);
+    exporter->dispatcher(exporter,effClose,0,0,nullptr,0);
     dlclose(library);
     dlclose(fake);
 }

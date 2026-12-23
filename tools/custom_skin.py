@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(sys.argv[1]).resolve()/"tools"))
 import gen_ui as g
 root=Path(__file__).resolve().parents[1]
-out=root/"plugin/build/Jerzy - VST - Jerzy MIDI Live/Plugin Skins"
+out=root/"plugin/build/Jerzy - VST - Jerzy Pattern Studio v0.5.0/Plugin Skins"
 def get(o,k): return next(v for a,v in o if a==k)
 def put(o,k,v):
     for i,(a,b) in enumerate(o):
@@ -38,7 +38,7 @@ for lane,accent in [("A","#54d9c0"),("B","#f0b765")]:
 for idx,tab in enumerate(get(pd,"tabs")):
     comp=get(tab,"componentDefinition")
     original=get(comp,"componentsData")
-    if idx==0:continue
+    if idx==0 or idx>2:continue
     lane="A" if idx==1 else "B"
     accent="#54d9c0" if idx==1 else "#f0b765"
     base=10 if idx==1 else 22
