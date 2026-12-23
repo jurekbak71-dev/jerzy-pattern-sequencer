@@ -7,6 +7,7 @@
 
 #include <chrono>
 #include <thread>
+#include <mutex>
 
 namespace {
 
@@ -58,6 +59,20 @@ public:
         add("export_bars", "Export Bars", mpc::Param::Kind::Int, 1, 16, 1, false);
         add("export_now", "Save Pattern", mpc::Param::Kind::Bool, 0, 1, 0, false);
         add("export_status", "Export Status", mpc::Param::Kind::Int, 0, 1, 0, false);
+        add("rack_mode","Rack Mode",mpc::Param::Kind::Bool,0,1,0,false);
+        auto ri=[&](const char* id,const char* name,int min,int max,int def){add(id,name,mpc::Param::Kind::Int,min,max,def,false);};
+        ri("bank","Bank",1,16,1); ri("track","Track",1,16,1);
+        ri("r_port","R Port",0,1,0); ri("r_channel","R Channel",1,16,1);
+        ri("r_length","R Length",1,32,16); ri("r_velocity","R Velocity",1,127,90);
+        add("r_mute","R Mute",mpc::Param::Kind::Bool,0,1,0,false);
+        add("r_solo","R Solo",mpc::Param::Kind::Bool,0,1,0,false);
+        ri("r_chance","R Chance",0,100,100); ri("r_swing","R Swing",0,50,0);
+        ri("copy_to","Copy To",1,16,2);
+        add("copy_bank","Copy Bank",mpc::Param::Kind::Bool,0,1,0,false);
+        for(int i=1;i<=32;++i) {
+            auto n=std::to_string(i);
+            ri(("r_step_"+n).c_str(),("R "+n).c_str(),-1,127,-1);
+        }
         worker_ = std::thread([this] { outputLoop(); });
         exportWorker_ = std::thread([this] {
             while (!shutdown_.load()) {
@@ -76,6 +91,48 @@ public:
         exportWorker_.join();
     }
 
+    void parameterChanged(int index,float plain) override {
+        if(index<37||index>80||index==47||index==48)return;
+        bool refresh=false;
+        {
+            std::lock_guard<std::mutex> lock(rackMutex_);
+            int v=int(std::lround(plain));
+            if(index==37||index==38) {
+                if(index==37) selectedBank_=std::clamp(v-1,0,15);
+                else selectedTrack_=std::clamp(v-1,0,15);
+                syncEditor();refresh=true;
+            } else {
+                auto& b=rack_[selectedBank_]; auto& l=b.lanes[selectedTrack_];
+                switch(index) {
+                    case 39:l.port=std::clamp(v,0,1);break;
+                    case 40:l.channel=std::clamp(v-1,0,15);break;
+                    case 41:l.length=std::clamp(v,1,32);break;
+                    case 42:l.velocity=std::clamp(v,1,127);break;
+                    case 43:l.mute=v!=0;break;
+                    case 44:l.solo=v!=0;break;
+                    case 45:l.chance=std::clamp(v,0,100);break;
+                    case 46:b.swing=std::clamp(v,0,50);break;
+                    default:if(index>=49)l.steps[index-49]=std::clamp(v,-1,127);break;
+                }
+            }
+        }
+        if(refresh)requestDisplayUpdate();
+    }
+    void saveExtraState(std::vector<uint8_t>& out) override {
+        std::lock_guard<std::mutex> lock(rackMutex_);out=jerzy::rackState(rack_);
+    }
+    void loadExtraState(const uint8_t* d,size_t n) override {
+        {
+            std::lock_guard<std::mutex> lock(rackMutex_);
+            if(!jerzy::readRackState(rack_,d,n))return;
+            selectedBank_=std::clamp(getInt(37)-1,0,15);
+            selectedTrack_=std::clamp(getInt(38)-1,0,15);
+            syncEditor();
+        }
+        reset_.store(true);
+        requestDisplayUpdate();
+    }
+
     bool formatValue(int index, float, std::string& value) override {
         if (index >= firstPattern && index < songModeIndex) {
             const int field = (index - firstPattern) % patternParams;
@@ -90,7 +147,12 @@ public:
                 return true;
             }
         }
-        if (index == 32) { value = getInt(32) == 0 ? "A" : "B"; return true; }
+        if(index==39){value=getInt(index)==0?"Jerzy A":"Jerzy B";return true;}
+        if(index>=49&&index<=80) {
+            const char* names[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
+            int pitch=getInt(index);value=pitch<0?"Rest":std::string(names[pitch%12])+std::to_string(pitch/12-1);return true;
+        }
+        if (index == 32) { value = getBool(36)?"Rack track":(getInt(32) == 0 ? "A" : "B"); return true; }
         if (index == 35) {
             switch(exportState_.load()) {
             case jerzy::ExportStatus::Idle: value="Ready"; break;
@@ -123,15 +185,32 @@ public:
         const bool patternMode = getBool(5);
         const bool songMode = getBool(songModeIndex);
         const bool live = getBool(31);
-        if (reset_.exchange(false) || patternMode != wasPatternMode_ || songMode != wasSongMode_ || live != wasLive_) {
+        const bool rackMode=getBool(36);
+        bool bankChanged=false;
+        {
+            std::unique_lock<std::mutex> lock(rackMutex_,std::try_to_lock);
+            if(lock.owns_lock()) {
+                if(!getBool(48))copyArmed_=true;
+                if(getBool(48)&&copyArmed_) {
+                    copyArmed_=false;
+                    rack_[std::clamp(getInt(47)-1,0,15)]=rack_[selectedBank_];
+                }
+                bankChanged=selectedBank_!=activeBank_;
+                activeBank_=selectedBank_;activeTrack_=selectedTrack_;
+                playback_=rack_[activeBank_];
+            }
+        }
+        if (reset_.exchange(false) || patternMode != wasPatternMode_ || songMode != wasSongMode_ || live != wasLive_ || rackMode != wasRackMode_ || bankChanged) {
             scheduler_.stop(emit);
             patternScheduler_.stop(emit);
             songScheduler_.stop(emit);
             releaseLive(emit);
+            rackScheduler_.stop(emit);
         }
         wasPatternMode_ = patternMode;
         wasSongMode_ = songMode;
         wasLive_ = live;
+        wasRackMode_=rackMode;
         const bool panic = getBool(4);
         if (panic && !wasPanic_) panicRequest_.store(true);
         wasPanic_ = panic;
@@ -145,6 +224,10 @@ public:
                 else {
                     const int lane = std::clamp(getInt(32),0,1);
                     exportJob_ = {readPatterns()[lane],getInt(33),getInt(2),lane};
+                    if(rackMode) {
+                        exportJob_.rack=true;exportJob_.rackLane=playback_.lanes[activeTrack_];
+                        exportJob_.bank=activeBank_;exportJob_.lane=activeTrack_;exportJob_.swing=playback_.swing;
+                    }
                     exportState_.store(jerzy::ExportStatus::Busy,std::memory_order_release);
                 }
             }
@@ -156,7 +239,8 @@ public:
             t.ppqPos, ctx.numFrames * t.bpm / (60.0 * ctx.sampleRate),
             hasLoop ? t.cycleStartPpq : 0.0, hasLoop ? t.cycleEndPpq : 0.0
         };
-        if (live) {
+        if(rackMode) rackScheduler_.process(block,playback_,activeBank_,getInt(2),emit);
+        else if (live) {
             if (!enabled) releaseLive(emit);
             else for (int i=0; i<ctx.numMidiEvents; ++i) {
                 const auto& e=ctx.midi[i];
@@ -184,6 +268,19 @@ public:
     }
 
 private:
+    jerzy::RackProject rack_{};
+    std::mutex rackMutex_;
+    jerzy::RackBank playback_{};
+    jerzy::RackScheduler rackScheduler_;
+    int selectedBank_=0,selectedTrack_=0,activeBank_=0,activeTrack_=0;
+    bool wasRackMode_=false,copyArmed_=false;
+    void syncEditor() {
+        const auto& b=rack_[selectedBank_];const auto& l=b.lanes[selectedTrack_];
+        auto setRaw=[&](int i,int v){values_[i]->store(param(i).toNormalised(v),std::memory_order_relaxed);};
+        setRaw(39,l.port);setRaw(40,l.channel+1);setRaw(41,l.length);setRaw(42,l.velocity);
+        setRaw(43,l.mute);setRaw(44,l.solo);setRaw(45,l.chance);setRaw(46,b.swing);
+        for(int i=0;i<32;++i)setRaw(49+i,l.steps[i]);
+    }
     struct LiveVoice { jerzy::Message note{}; bool active=false; };
     std::array<LiveVoice,2048> liveVoices_{};
     bool wasLive_=false;
@@ -217,10 +314,10 @@ private:
 
     static mpc::PluginInfo info() {
         mpc::PluginInfo result;
-        result.name = "Jerzy Pattern Studio v0.5.0";
+        result.name = "Jerzy FLstoodio v0.6.0";
         result.vendor = "Jerzy";
-        result.uniqueId = MPC_FOURCC('J', 'r', 'P', '5');
-        result.version = 500;
+        result.uniqueId = MPC_FOURCC('J', 'r', 'P', '6');
+        result.version = 600;
         result.isInstrument = true;
         result.numInputs = 0;
         result.numOutputs = 2;

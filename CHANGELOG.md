@@ -45,3 +45,8 @@
 - Worker-thread file output, stopped transport, arm on OFF, no overwrite.
 - New plugin ID and menu name; keeps prior 0.3.2 source's controls.
 - Hardware import still requires test; no automatic replacement of native GRID.
+
+## 0.6.0 — Jerzy FLstoodio
+- Separate plugin UID JrP6; preserves legacy modes.
+- 16 banks × 16 tracks × 32 pitch/rest steps; MIDI routing, length, velocity, mute/solo, deterministic chance, swing, bank copy and project chunk serialization.
+- Rack selected-track MPC pattern export with swing and chance.

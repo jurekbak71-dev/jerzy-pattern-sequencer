@@ -167,6 +167,201 @@
         }
       ],
       "background": "export.png"
+    },
+    {
+      "name": "Rack",
+      "controls": [
+        {
+          "param": "Rack Mode",
+          "widget": "switch"
+        },
+        {
+          "param": "Bank",
+          "widget": "knob"
+        },
+        {
+          "param": "Track",
+          "widget": "knob"
+        },
+        {
+          "param": "R Port",
+          "widget": "knob"
+        },
+        {
+          "param": "R Channel",
+          "widget": "knob"
+        },
+        {
+          "param": "R Length",
+          "widget": "knob"
+        },
+        {
+          "param": "R Velocity",
+          "widget": "knob"
+        },
+        {
+          "param": "R Mute",
+          "widget": "switch"
+        },
+        {
+          "param": "R Solo",
+          "widget": "switch"
+        },
+        {
+          "param": "R Chance",
+          "widget": "knob"
+        },
+        {
+          "param": "R Swing",
+          "widget": "knob"
+        },
+        {
+          "param": "Copy To",
+          "widget": "knob"
+        },
+        {
+          "param": "Copy Bank",
+          "widget": "switch"
+        }
+      ]
+    },
+    {
+      "name": "Steps 1-16",
+      "controls": [
+        {
+          "param": "R 1",
+          "widget": "knob"
+        },
+        {
+          "param": "R 2",
+          "widget": "knob"
+        },
+        {
+          "param": "R 3",
+          "widget": "knob"
+        },
+        {
+          "param": "R 4",
+          "widget": "knob"
+        },
+        {
+          "param": "R 5",
+          "widget": "knob"
+        },
+        {
+          "param": "R 6",
+          "widget": "knob"
+        },
+        {
+          "param": "R 7",
+          "widget": "knob"
+        },
+        {
+          "param": "R 8",
+          "widget": "knob"
+        },
+        {
+          "param": "R 9",
+          "widget": "knob"
+        },
+        {
+          "param": "R 10",
+          "widget": "knob"
+        },
+        {
+          "param": "R 11",
+          "widget": "knob"
+        },
+        {
+          "param": "R 12",
+          "widget": "knob"
+        },
+        {
+          "param": "R 13",
+          "widget": "knob"
+        },
+        {
+          "param": "R 14",
+          "widget": "knob"
+        },
+        {
+          "param": "R 15",
+          "widget": "knob"
+        },
+        {
+          "param": "R 16",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "Steps 17-32",
+      "controls": [
+        {
+          "param": "R 17",
+          "widget": "knob"
+        },
+        {
+          "param": "R 18",
+          "widget": "knob"
+        },
+        {
+          "param": "R 19",
+          "widget": "knob"
+        },
+        {
+          "param": "R 20",
+          "widget": "knob"
+        },
+        {
+          "param": "R 21",
+          "widget": "knob"
+        },
+        {
+          "param": "R 22",
+          "widget": "knob"
+        },
+        {
+          "param": "R 23",
+          "widget": "knob"
+        },
+        {
+          "param": "R 24",
+          "widget": "knob"
+        },
+        {
+          "param": "R 25",
+          "widget": "knob"
+        },
+        {
+          "param": "R 26",
+          "widget": "knob"
+        },
+        {
+          "param": "R 27",
+          "widget": "knob"
+        },
+        {
+          "param": "R 28",
+          "widget": "knob"
+        },
+        {
+          "param": "R 29",
+          "widget": "knob"
+        },
+        {
+          "param": "R 30",
+          "widget": "knob"
+        },
+        {
+          "param": "R 31",
+          "widget": "knob"
+        },
+        {
+          "param": "R 32",
+          "widget": "knob"
+        }
+      ]
     }
   ],
   "kit": {

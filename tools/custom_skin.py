@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(sys.argv[1]).resolve()/"tools"))
 import gen_ui as g
 root=Path(__file__).resolve().parents[1]
-out=root/"plugin/build/Jerzy - VST - Jerzy Pattern Studio v0.5.0/Plugin Skins"
+out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.6.0/Plugin Skins"
 def get(o,k): return next(v for a,v in o if a==k)
 def put(o,k,v):
     for i,(a,b) in enumerate(o):
@@ -57,6 +57,24 @@ for idx,tab in enumerate(get(pd,"tabs")):
         children.append(e)
     txt(d,(640,560),"Rest = silent step   |   Notes are saved with the MPC project",17,"#9ba9b2")
     name=f"graphical-{lane}.png";bg.save(out/name)
+    put(comp,"backgroundData",g.background_data("ff10171d",name))
+    put(comp,"componentsData",children)
+    put(tab,"qlinkBoundsData",[])
+# Two full-width rows of eight native step controls (no fake interaction).
+for idx,tab in enumerate(get(pd,"tabs")):
+    if idx not in (5,6): continue
+    comp=get(tab,"componentDefinition")
+    start=0 if idx==5 else 16
+    bg=Image.new("RGB",(1280,628),"#10171d");d=ImageDraw.Draw(bg)
+    txt(d,(640,36),f"RACK / STEPS {start+1:02d}–{start+16:02d}",29,"#54d9c0")
+    txt(d,(640,80),"Choose bank + track on Rack page. Touch / Q-Link to edit pitch.",20,"#c0cbd0")
+    children=[]
+    for i in range(16):
+        x=32+(i%8)*153;y=145+(i//8)*223
+        txt(d,(x+69,y-23),f"{start+i+1:02d}",22,"#54d9c0")
+        children.append(entry(f"Rack step {start+i+1}","stepA",g.obj(("version",1),("handleName","Data")),f"{x} {y} 138 110","Yes",49+start+i))
+    txt(d,(640,560),"Rest = silent step   |   Set length 32 in Rack for two bars",19,"#9ba9b2")
+    name=f"rack-{idx}.png";bg.save(out/name)
     put(comp,"backgroundData",g.background_data("ff10171d",name))
     put(comp,"componentsData",children)
     put(tab,"qlinkBoundsData",[])

@@ -30,3 +30,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory editor
 Otwórz `http://127.0.0.1:8765`. **Piano Roll** odtwarza wybrany pattern, a **Playlist** odtwarza aranżację. Dotknięcie linijki ustawia pozycję startową. Dotknięcie siatki dodaje element, przeciągnięcie przesuwa go, a chwyt na prawej krawędzi zmienia długość. Dolny wykres edytuje velocity. **Wyjścia MIDI** uruchamia Web MIDI w przeglądarce z obsługą tego API. Możesz przypisać dwa wyjścia. Edycja działa również bez wyjścia, z widocznym playheadem.
 
 Test przeglądarkowy uruchamia się poleceniem `node tests/editor.browser.cjs` przy działającym serwerze i zainstalowanym Playwright oraz Chromium.
+
+## Jerzy FLstoodio 0.6.0
+Adds a native selectable-bank/track rack (16 × 16 × 32) and two graphical step pages.
+See docs/installation.md. The original modes remain available.

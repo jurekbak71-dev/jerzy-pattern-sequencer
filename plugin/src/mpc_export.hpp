@@ -1,5 +1,6 @@
 #pragma once
 #include "pattern_scheduler.hpp"
+#include "rack.hpp"
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -14,7 +15,7 @@
 
 namespace jerzy {
 enum class ExportStatus { Idle, Busy, Saved, Empty, PathError, WriteError, StopFirst };
-struct ExportJob { Pattern pattern; int bars=1, transpose=0, lane=0; };
+struct ExportJob { Pattern pattern; int bars=1, transpose=0, lane=0; bool rack=false; RackLane rackLane{}; int bank=0, swing=0; };
 
 // Same sixteenth-note spacing and 75% gate as PatternScheduler.
 inline std::string patternFile(const ExportJob& job) {
@@ -24,13 +25,13 @@ inline std::string patternFile(const ExportJob& job) {
     json << "{\"pattern\":{\"length\":9223372036854775807,\"events\":[";
     bool first=true;
     for(int step=0;step<std::clamp(job.bars,1,16)*16;++step) {
-        const int pitch=job.pattern.steps[step%std::clamp(job.pattern.length,1,Pattern::stepCount)];
+        const int pitch=job.rack?rackPitch(job.rackLane,step,job.lane,job.bank):job.pattern.steps[step%std::clamp(job.pattern.length,1,Pattern::stepCount)];
         if(pitch<0) continue;
         if(!first) json << ',';
         first=false;
-        json << "{\"type\":2050,\"time\":" << step*240 << ",\"len\":180,\"1\":"
+        json << "{\"type\":2050,\"time\":" << (job.rack?int(std::lround(rackOnset(step,job.swing)*960)):step*240) << ",\"len\":" << (job.rack?120:180) << ",\"1\":"
              << std::clamp(pitch+job.transpose,0,127) << ",\"2\":"
-             << (float(std::clamp<int>(job.pattern.velocity,1,127))/127.0f)
+             << (float(std::clamp<int>(job.rack?job.rackLane.velocity:job.pattern.velocity,1,127))/127.0f)
              << ",\"3\":0,\"mod\":0,\"modVal\":0.5}";
     }
     if(first) return {};
@@ -51,7 +52,7 @@ inline ExportStatus savePattern(const ExportJob& job,const std::string& director
     int dir=open(directory.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if(dir<0) return ExportStatus::PathError;
     for(int i=0;i<1000;++i) {
-        const auto name=std::string("Jerzy-")+(job.lane==0?"A-":"B-")+std::to_string(std::time(nullptr))+"-"+std::to_string(i)+".mpcpattern";
+        const auto name=std::string("Jerzy-")+(job.rack?("R"+std::to_string(job.bank+1)+"-T"+std::to_string(job.lane+1)+"-"):(job.lane==0?"A-":"B-"))+std::to_string(std::time(nullptr))+"-"+std::to_string(i)+".mpcpattern";
         int fd=openat(dir,name.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0644);
         if(fd<0) { if(errno==EEXIST) continue; close(dir); return ExportStatus::WriteError; }
         size_t pos=0;

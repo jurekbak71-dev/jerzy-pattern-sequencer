@@ -186,6 +186,58 @@ int main(int argc, char** argv) {
     assert(file.find("\"time\":0,\"len\":180,\"1\":60")!=std::string::npos);
     exporter->dispatcher(exporter,effMainsChanged,0,0,nullptr,0);
     exporter->dispatcher(exporter,effClose,0,0,nullptr,0);
+    auto* rack=entry(host);
+    rack->setParameter(rack,36,1);
+    rack->setParameter(rack,37,1); // bank 16
+    rack->setParameter(rack,38,1); // track 16
+    rack->setParameter(rack,39,1);
+    rack->setParameter(rack,41,1);
+    rack->setParameter(rack,49,76.f/128); // pitch 75
+    rack->setParameter(rack,80,81.f/128); // pitch 80
+    rack->setParameter(rack,38,0);
+    assert(rack->getParameter(rack,49)==0);
+    rack->setParameter(rack,38,1);
+    assert(rack->getParameter(rack,80)==81.f/128);
+    size=rack->dispatcher(rack,effGetChunk,0,0,&bytes,0);
+    begin=static_cast<const uint8_t*>(bytes);chunk.assign(begin,begin+size);
+    rack->dispatcher(rack,effClose,0,0,nullptr,0);
+    rack=entry(host);
+    assert(rack->dispatcher(rack,effSetChunk,0,size,chunk.data(),0)==1);
+    assert(rack->getParameter(rack,80)==81.f/128);
+    rack->dispatcher(rack,effSetSampleRate,0,0,nullptr,44100);
+    rack->dispatcher(rack,effMainsChanged,0,1,nullptr,0);
+    rack->setParameter(rack,1,1);
+    transport.ppqPos=0;transport.flags|=kVstTransportPlaying;
+    const int rackBefore=delivered(0,1,15);
+    deadline=std::chrono::steady_clock::now()+1s;
+    while(delivered(0,1,15)==rackBefore&&std::chrono::steady_clock::now()<deadline) {
+        rack->processReplacing(rack,nullptr,audio,128);std::this_thread::sleep_for(1ms);
+    }
+    assert(delivered(0,1,15)==rackBefore+1&&lastNote(1,15)==75*128+90);
+    transport.flags&=~kVstTransportPlaying;
+    rack->processReplacing(rack,nullptr,audio,128);
+    rack->setParameter(rack,47,0); // copy to bank 1
+    rack->setParameter(rack,48,1);
+    rack->processReplacing(rack,nullptr,audio,128);
+    rack->setParameter(rack,48,0);
+    rack->setParameter(rack,37,0);
+    assert(rack->getParameter(rack,80)==81.f/128);
+    rack->processReplacing(rack,nullptr,audio,128);
+    rack->setParameter(rack,33,1.f/15);
+    rack->setParameter(rack,34,1);
+    rack->processReplacing(rack,nullptr,audio,128);
+    deadline=std::chrono::steady_clock::now()+2s;
+    file.clear();
+    while(std::chrono::steady_clock::now()<deadline) {
+        for(auto& f:std::filesystem::directory_iterator(root)) {
+            if(f.path().filename().string().find("Jerzy-R1-T16-")!=0)continue;
+            std::ifstream in(f.path());file.assign(std::istreambuf_iterator<char>(in),{});
+        }
+        if(file.find("]}}")!=std::string::npos)break;
+        std::this_thread::sleep_for(10ms);
+    }
+    assert(file.find("\"time\":7440,\"len\":120,\"1\":80")!=std::string::npos);
+    rack->dispatcher(rack,effClose,0,0,nullptr,0);
     dlclose(library);
     dlclose(fake);
 }

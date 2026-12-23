@@ -18,6 +18,9 @@ echo 'Pattern scheduler PASS'
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/mpc_export.cpp -o "$build/mpc_export" -ldl
 "$build/mpc_export"
 echo "MPC export and non-overwriting file writes PASS"
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/rack.cpp -o "$build/rack" -ldl
+"$build/rack"
+echo "Rack state, 16 tracks, 32 steps, swing, mute, solo, chance and export PASS"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/song_engine.cpp -o "$build/song"
 "$build/song"
 echo 'Song model and playback PASS'

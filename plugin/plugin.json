@@ -1,13 +1,13 @@
 {
-  "name": "Jerzy Pattern Studio v0.5.0",
+  "name": "Jerzy FLstoodio v0.6.0",
   "manufacturer": "Jerzy",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "format": "vst2",
   "kind": "instrument",
-  "uid": "JrP5",
+  "uid": "JrP6",
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Tools",
-  "file64": "VST/jerzy-pattern-studio-v0-5-0-arm64.so",
-  "description": "Two editable MIDI patterns, live thru, song demo and native MPC pattern export"
+  "file64": "VST/jerzy-flstoodio-v0-6-0-arm64.so",
+  "description": "16-track MIDI rack, 16 banks, 32 steps, legacy modes and native MPC pattern export"
 }
