@@ -1,6 +1,6 @@
 # Jerzy FLstoodio v0.6.0 — ARM64 dla MPC One G2 / OS 3.11
 
-Wersja eksperymentalna. Nowa nazwa oraz ID JrP5: nie zastępuje Jerzy MIDI Live.
+Wersja eksperymentalna. Nowa nazwa oraz ID JrP6: nie zastępuje Jerzy Pattern Studio v0.5.0.
 Nie uruchamiaj dwóch instancji starych i nowych wtyczek jednocześnie podczas
 testu MIDI (nazwy portów są zachowane).
 
@@ -33,12 +33,12 @@ Song jest demonstracją Playlist, Live Thru przekazuje nuty z padów lub MIDI.
 STOP i Panic pozostają dostępne. Edytor Playlist w przeglądarce jest osobnym modułem.
 
 ## 0.6.0 — Jerzy FLstoodio
-Keep 0.5.0 installed as fallback; do not load both versions at once (identical MIDI port names).
-In MIDI, enable Enabled. In Rack, enable Rack Mode, select Bank and Track (1–16).
-Set port, channel (1–16), length (1–32), velocity, mute, solo, chance and bank swing.
-All banks start empty. In Steps 1–16 and Steps 17–32 choose MIDI pitches (Rest is silent).
-Rack Mode takes priority over Live Thru, Song and Patterns. Switch off to use legacy modes.
-Copy To specifies destination bank; Copy Bank OFF then ON overwrites that destination.
-For export, select a rack track and bank, stop transport, choose Export Bars and turn Save Pattern OFF then ON.
-Export includes selected track even when muted, uses deterministic chance and swing, and writes a new .mpcpattern under Jerzy Exports. Load using MPC Browser into GRID.
-Direct writing to GRID, multi-track export and full visual playlist are not included.
+Zachowaj 0.5.0 jako wersję awaryjną. Nie uruchamiaj obu wersji jednocześnie (identyczne nazwy portów MIDI).
+Na stronie MIDI włącz Enabled. Na stronie Rack włącz Rack Mode, wybierz Bank i Track (1–16).
+Ustaw port, kanał (1–16), długość (1–32), velocity, mute, solo, chance i swing banku.
+Banki są początkowo puste. Na stronach Steps 1-16 i Steps 17-32 ustaw wysokości nut MIDI (Rest = pauza).
+Rack Mode ma priorytet nad Live Thru, Song i Patterns. Wyłącz go, aby korzystać z wcześniejszych trybów.
+Copy To określa bank docelowy; Copy Bank OFF, a następnie ON nadpisuje ten bank.
+Aby eksportować, wybierz Track i Bank, zatrzymaj transport, ustaw Export Bars, przełącz Save Pattern OFF, następnie ON.
+Eksport obejmuje wybraną ścieżkę nawet przy Mute, uwzględnia deterministyczne Chance i Swing oraz zapisuje nowy plik .mpcpattern w Jerzy Exports. Wczytaj przez Browser do GRID.
+Bezpośredni zapis do GRID, eksport wielu ścieżek naraz i pełna graficzna Playlist nie są dostępne w tej wersji.
