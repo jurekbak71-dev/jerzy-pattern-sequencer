@@ -21,6 +21,9 @@ echo "MPC export and non-overwriting file writes PASS"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/rack.cpp -o "$build/rack" -ldl
 "$build/rack"
 echo "Rack state, 16 tracks, 32 steps, swing, mute, solo, chance and export PASS"
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/studio.cpp -o "$build/studio" -ldl
+"$build/studio"
+echo "Studio model, 32 steps, piano polyphony, clips, state and export PASS"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/song_engine.cpp -o "$build/song"
 "$build/song"
 echo 'Song model and playback PASS'
@@ -32,8 +35,8 @@ mkdir "$build/alsa"
 mkdir -p "$build/VST2 Plugins/Jerzy Test/VST"
 plugin="$build/VST2 Plugins/Jerzy Test/VST/plugin.so"
 "$compiler" "${flags[@]}" -shared -fPIC -isystem "$MPC_SDK/framework" plugin/src/plugin.cpp -o "$plugin" -ldl -pthread
-"$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/vst_integration.cpp -o "$build/integration" -ldl -pthread
+"$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/studio_vst.cpp -Iplugin/src -o "$build/integration" -ldl -pthread
 LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/integration" "$plugin"
-echo 'VST2 / worker / simulated ALSA PASS (16 channels, 2 ports, repeated lifecycles, saved patterns and custom-route panic)'
+echo 'Studio VST2, state, shared pattern playback and export PASS'
 "${NODE:-node}" tests/project.test.mjs
 "${NODE:-node}" --check editor/app.mjs

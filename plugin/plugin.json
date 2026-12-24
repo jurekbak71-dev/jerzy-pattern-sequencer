@@ -1,13 +1,13 @@
 {
-  "name": "Jerzy FLstoodio v0.6.0",
+  "name": "Jerzy FLstoodio v0.7.0",
   "manufacturer": "Jerzy",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "format": "vst2",
   "kind": "instrument",
-  "uid": "JrP6",
+  "uid": "JrP7",
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Tools",
-  "file64": "VST/jerzy-flstoodio-v0-6-0-arm64.so",
-  "description": "16-track MIDI rack, 16 banks, 32 steps, legacy modes and native MPC pattern export"
+  "file64": "VST/jerzy-flstoodio-v0-7-0-arm64.so",
+  "description": "32-step sequencer, editable Song and Piano Roll grids, shared patterns, native MPC pattern export"
 }

@@ -1,44 +1,46 @@
-# Jerzy FLstoodio v0.6.0 — ARM64 dla MPC One G2 / OS 3.11
+# Jerzy FLstoodio v0.7.0 — ARM64 dla MPC One G2 / OS 3.11
 
-Wersja eksperymentalna. Nowa nazwa oraz ID JrP6: nie zastępuje Jerzy Pattern Studio v0.5.0.
-Nie uruchamiaj dwóch instancji starych i nowych wtyczek jednocześnie podczas
-testu MIDI (nazwy portów są zachowane).
+Wersja testowa. Oddzielny identyfikator JrP7; wcześniejsza 0.6.0 pozostaje bez zmian.
+Nie uruchamiaj obu wersji naraz: mają te same porty Jerzy A/B.
 
-1. Włącz External Plugin Support w Preferences > Enhancements (Beta).
-2. Rozpakuj zawartość ZIP na kartę SD lub dysk USB. Katalog VST2 Plugins musi
-   znajdować się w katalogu głównym nośnika.
-3. Uruchom ponownie MPC i w pustym projekcie wybierz instrument
-   **Jerzy FLstoodio v0.6.0** w External Plugins.
-4. Pat A / Pat B: ustaw nuty (Rest to pauza), długość pętli, velocity, port i kanał.
-5. Export: ustaw Export Pattern na A lub B, Export Bars na 1–16 (4/4).
-   Zatrzymaj transport, przełącz Save Pattern OFF, następnie ON.
-   Status Saved oznacza zapis pliku na nośniku, z którego załadowano bibliotekę.
-   Przed kolejnym zapisem przełącz OFF. Empty = brak nut; No path = nierozpoznana
-   ścieżka biblioteki/nośnika; IO error = błąd zapisu; STOP first = zatrzymaj transport.
-6. W Browser wybierz ten sam nośnik, folder Jerzy Exports, najnowszy plik
-   Jerzy-A-...mpcpattern albo Jerzy-B-...mpcpattern. Wczytaj do **pustej** ścieżki
-   instrumentu w testowym projekcie, ustaw długość sekwencji zgodną z Export Bars.
-   Sprawdź GRID. Import może zastąpić nuty — nie testuj na niezapisanym projekcie.
+1. Włącz External Plugin Support w Preferences > Enhancements.
+2. Rozpakuj ZIP na nośnik, zachowując katalog VST2 Plugins w katalogu głównym.
+3. Uruchom MPC ponownie, wybierz Jerzy FLstoodio v0.7.0 w External Plugins.
+4. W Preferences > MIDI włącz Track dla Jerzy A/B. Na ścieżkach odbiorczych
+   wybierz właściwy port i kanał oraz Monitor In. Wyłącz wejście własnych
+   portów na ścieżce FLstoodio, żeby uniknąć pętli MIDI.
 
-Eksport zapisuje szesnastki, gate 75%, globalny Transpose i velocity patternu.
-Powtarza pętlę do wskazanej liczby taktów. Nie zapisuje routingu ani instrumentu.
-Nie nadpisuje istniejących plików. Nie wymaga SSH, kontrolera ani zmiany systemu.
-Pliki eksportowane są ręcznie wczytywane przez Browser, nie bezpośrednio przez plugin.
-Jeżeli host kopiuje bibliotekę do innego katalogu, funkcja może zwrócić No path.
+## Zakładki
 
-Odtwarzanie MIDI: MIDI > Enabled i Patterns, wyłącz Song / Live Thru.
-W Preferences > MIDI włącz Track dla Jerzy A i Jerzy B, na ścieżkach odbiorczych
-Monitor In. Unikaj pętli MIDI, wyłącz wejście własnych portów na ścieżce pluginu.
-Song jest demonstracją Playlist, Live Thru przekazuje nuty z padów lub MIDI.
-STOP i Panic pozostają dostępne. Edytor Playlist w przeglądarce jest osobnym modułem.
+- STEP SEQ: 32 kroki w 4 rzędach po 8. Górna część kwadratu włącza lub
+  wyłącza nutę (zielona dioda = nuta, szara = pauza); dolna, niebieska,
+  wybiera pitch (przeciągnij/dwuklik). Pattern wybiera pattern typu Step;
+  + PATTERN dodaje pusty pattern i przydziela wspólny numer P.
+  Port, Channel, Steps, Velocity, Swing, Chance, Mute są niezależne.
+- SONG: 8 widocznych rzędów wyjściowych, 8 kolumn taktów. Port A/B
+  i grupa 1–8 / 9–16 dają 32 trasy. Bar range przewija o 8 taktów.
+  Place pattern wybiera numer P z obu edytorów. Dotknij pustej komórki
+  w rzędzie odpowiadającym portowi/kanałowi patternu, aby umieścić jego
+  pełną długość. Dotknięcie zajętej komórki usuwa cały klip.
+  Nakładające się klipy na tej samej trasie są blokowane podczas dodawania.
+  Późniejsza zmiana routingu/długości patternu wpływa na wszystkie jego klipy.
+- PIANO: 12 chromatycznych kolumn, 8 rzędów czasu. Octave i Time page
+  przewijają. Grid od 1/4 do 1/32, Length to liczba komórek długości nuty.
+  Dotknij komórki, aby dodać nutę; ponowne dotknięcie (również jej podtrzymania)
+  usuwa ją. Możesz wstawiać kilka nut w rzędzie. Bars ustala długość;
+  skrócenie usuwa/przycina nuty poza końcem. + PATTERN dodaje pusty pattern.
+- SETTINGS: Transpose, Live Thru, Live Port/Channel, wybór patternu do eksportu
+  i kopiowania, Export Bars (Full lub 1–16), SAVE i COPY. Eksport .mpcpattern
+  na ten sam nośnik w Jerzy Exports; najpierw zatrzymaj transport.
+  Wczytaj plik ręcznie przez Browser do pustej ścieżki GRID.
 
-## 0.6.0 — Jerzy FLstoodio
-Zachowaj 0.5.0 jako wersję awaryjną. Nie uruchamiaj obu wersji jednocześnie (identyczne nazwy portów MIDI).
-Na stronie MIDI włącz Enabled. Na stronie Rack włącz Rack Mode, wybierz Bank i Track (1–16).
-Ustaw port, kanał (1–16), długość (1–32), velocity, mute, solo, chance i swing banku.
-Banki są początkowo puste. Na stronach Steps 1-16 i Steps 17-32 ustaw wysokości nut MIDI (Rest = pauza).
-Rack Mode ma priorytet nad Live Thru, Song i Patterns. Wyłącz go, aby korzystać z wcześniejszych trybów.
-Copy To określa bank docelowy; Copy Bank OFF, a następnie ON nadpisuje ten bank.
-Aby eksportować, wybierz Track i Bank, zatrzymaj transport, ustaw Export Bars, przełącz Save Pattern OFF, następnie ON.
-Eksport obejmuje wybraną ścieżkę nawet przy Mute, uwzględnia deterministyczne Chance i Swing oraz zapisuje nowy plik .mpcpattern w Jerzy Exports. Wczytaj przez Browser do GRID.
-Bezpośredni zapis do GRID, eksport wielu ścieżek naraz i pełna graficzna Playlist nie są dostępne w tej wersji.
+Na każdej stronie edytora znajduje się Enable i przycisk trybu STEP PLAY /
+SONG PLAY / PIANO PLAY. Wybierz tryb jawnie: samo przejście do zakładki nie
+zmienia transportu. PLAY/STOP i tempo pochodzą z MPC; metryka aranżacji 4/4.
+Panic zatrzymuje MIDI. Wyłącz Panic, aby kontynuować. Live Thru ma priorytet
+nad odtwarzaniem sekwencera; wyłącz go, aby wrócić do aranżacji.
+Wersja ma 128 patternów łącznie, do 4096 taktów, 16384 nut na pattern Piano,
+4096 klipów. Bufory i zakres czasu ograniczono ze względów bezpieczeństwa.
+Nie ma automatycznego wykrywania nazw instrumentów MPC: etykiety A:1...B:16.
+Nie ma bezpośredniego WRITE TO GRID, drag & drop ani niezależnego BPM.
+Patterny startują puste; poprzednie projekty 0.6.0 nie migrują automatycznie.

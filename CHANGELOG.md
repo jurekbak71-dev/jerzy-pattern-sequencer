@@ -50,3 +50,10 @@
 - Separate plugin UID JrP6; preserves legacy modes.
 - 16 banks × 16 tracks × 32 pitch/rest steps; MIDI routing, length, velocity, mute/solo, deterministic chance, swing, bank copy and project chunk serialization.
 - Rack selected-track MPC pattern export with swing and chance.
+
+## 0.7.0 — native Step Seq / Song / Piano / Settings
+- Separate UID JrP7 and new state schema; previous version available unchanged.
+- 32 live step toggles with per-step pitch, shared numbered pattern library.
+- Song placement/removal by route and bar; Piano Roll polyphonic tap editing,
+  grid, duration, octave and time paging; transport synced to MPC.
+- Native parameter-bound graphical interface, export and copy pattern.

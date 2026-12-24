@@ -34,3 +34,7 @@ Test przeglądarkowy uruchamia się poleceniem `node tests/editor.browser.cjs` p
 ## Jerzy FLstoodio 0.6.0
 Adds a native selectable-bank/track rack (16 × 16 × 32) and two graphical step pages.
 See docs/installation.md. The original modes remain available.
+
+## FLstoodio 0.7.0
+Four native tabs: Step Seq, Song, Piano, Settings. See docs/installation.md.
+New shared pattern and clip state; dedicated VST integration regression.

@@ -1,154 +1,171 @@
 {
   "pages": [
     {
-      "name": "MIDI",
+      "name": "Step Seq",
+      "controls": [
+        {
+          "param": "Enable",
+          "widget": "switch"
+        },
+        {
+          "param": "Play Mode",
+          "widget": "knob"
+        },
+        {
+          "param": "Step Pattern",
+          "widget": "knob"
+        },
+        {
+          "param": "Add Step",
+          "widget": "switch"
+        },
+        {
+          "param": "Step Port",
+          "widget": "knob"
+        },
+        {
+          "param": "Step Channel",
+          "widget": "knob"
+        },
+        {
+          "param": "Steps",
+          "widget": "knob"
+        },
+        {
+          "param": "Step Velocity",
+          "widget": "knob"
+        },
+        {
+          "param": "Swing",
+          "widget": "knob"
+        },
+        {
+          "param": "Chance",
+          "widget": "knob"
+        },
+        {
+          "param": "Mute",
+          "widget": "switch"
+        },
+        {
+          "param": "Edit Status",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "Song",
+      "controls": [
+        {
+          "param": "Enable",
+          "widget": "switch"
+        },
+        {
+          "param": "Play Mode",
+          "widget": "knob"
+        },
+        {
+          "param": "Place Pattern",
+          "widget": "knob"
+        },
+        {
+          "param": "Song Port",
+          "widget": "knob"
+        },
+        {
+          "param": "Channels",
+          "widget": "knob"
+        },
+        {
+          "param": "Bar Page",
+          "widget": "knob"
+        },
+        {
+          "param": "Edit Status",
+          "widget": "knob"
+        },
+        {
+          "param": "Play Step",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "Piano",
+      "controls": [
+        {
+          "param": "Enable",
+          "widget": "switch"
+        },
+        {
+          "param": "Play Mode",
+          "widget": "knob"
+        },
+        {
+          "param": "Piano Pattern",
+          "widget": "knob"
+        },
+        {
+          "param": "Add Piano",
+          "widget": "switch"
+        },
+        {
+          "param": "Piano Port",
+          "widget": "knob"
+        },
+        {
+          "param": "Piano Channel",
+          "widget": "knob"
+        },
+        {
+          "param": "Length Bars",
+          "widget": "knob"
+        },
+        {
+          "param": "Piano Velocity",
+          "widget": "knob"
+        },
+        {
+          "param": "Grid",
+          "widget": "knob"
+        },
+        {
+          "param": "Note Length",
+          "widget": "knob"
+        },
+        {
+          "param": "Octave",
+          "widget": "knob"
+        },
+        {
+          "param": "Time Page",
+          "widget": "knob"
+        },
+        {
+          "param": "Edit Status",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "Settings",
       "controls": [
         {
           "param": "Ready",
           "widget": "knob"
         },
         {
-          "param": "Enabled",
+          "param": "Enable",
           "widget": "switch"
-        },
-        {
-          "param": "Transpose",
-          "widget": "knob"
-        },
-        {
-          "param": "Velocity",
-          "widget": "knob"
         },
         {
           "param": "Panic",
           "widget": "switch"
         },
         {
-          "param": "Patterns",
-          "widget": "switch"
-        },
-        {
-          "param": "Song",
-          "widget": "switch"
-        },
-        {
-          "param": "Live Thru",
-          "widget": "switch"
-        }
-      ],
-      "background": "midi.png"
-    },
-    {
-      "name": "Pat A",
-      "controls": [
-        {
-          "param": "A 1",
+          "param": "Transpose",
           "widget": "knob"
         },
-        {
-          "param": "A 2",
-          "widget": "knob"
-        },
-        {
-          "param": "A 3",
-          "widget": "knob"
-        },
-        {
-          "param": "A 4",
-          "widget": "knob"
-        },
-        {
-          "param": "A 5",
-          "widget": "knob"
-        },
-        {
-          "param": "A 6",
-          "widget": "knob"
-        },
-        {
-          "param": "A 7",
-          "widget": "knob"
-        },
-        {
-          "param": "A 8",
-          "widget": "knob"
-        },
-        {
-          "param": "A Port",
-          "widget": "knob"
-        },
-        {
-          "param": "A Channel",
-          "widget": "knob"
-        },
-        {
-          "param": "A Length",
-          "widget": "knob"
-        },
-        {
-          "param": "A Velocity",
-          "widget": "knob"
-        }
-      ],
-      "background": "pattern-a.png"
-    },
-    {
-      "name": "Pat B",
-      "controls": [
-        {
-          "param": "B 1",
-          "widget": "knob"
-        },
-        {
-          "param": "B 2",
-          "widget": "knob"
-        },
-        {
-          "param": "B 3",
-          "widget": "knob"
-        },
-        {
-          "param": "B 4",
-          "widget": "knob"
-        },
-        {
-          "param": "B 5",
-          "widget": "knob"
-        },
-        {
-          "param": "B 6",
-          "widget": "knob"
-        },
-        {
-          "param": "B 7",
-          "widget": "knob"
-        },
-        {
-          "param": "B 8",
-          "widget": "knob"
-        },
-        {
-          "param": "B Port",
-          "widget": "knob"
-        },
-        {
-          "param": "B Channel",
-          "widget": "knob"
-        },
-        {
-          "param": "B Length",
-          "widget": "knob"
-        },
-        {
-          "param": "B Velocity",
-          "widget": "knob"
-        }
-      ],
-      "background": "pattern-b.png"
-    },
-    {
-      "name": "Export",
-      "controls": [
         {
           "param": "Export Pattern",
           "widget": "knob"
@@ -164,201 +181,25 @@
         {
           "param": "Export Status",
           "widget": "knob"
-        }
-      ],
-      "background": "export.png"
-    },
-    {
-      "name": "Rack",
-      "controls": [
+        },
         {
-          "param": "Rack Mode",
+          "param": "Copy Pattern",
           "widget": "switch"
         },
         {
-          "param": "Bank",
-          "widget": "knob"
-        },
-        {
-          "param": "Track",
-          "widget": "knob"
-        },
-        {
-          "param": "R Port",
-          "widget": "knob"
-        },
-        {
-          "param": "R Channel",
-          "widget": "knob"
-        },
-        {
-          "param": "R Length",
-          "widget": "knob"
-        },
-        {
-          "param": "R Velocity",
-          "widget": "knob"
-        },
-        {
-          "param": "R Mute",
+          "param": "Live Thru",
           "widget": "switch"
         },
         {
-          "param": "R Solo",
-          "widget": "switch"
-        },
-        {
-          "param": "R Chance",
+          "param": "Live Port",
           "widget": "knob"
         },
         {
-          "param": "R Swing",
+          "param": "Live Channel",
           "widget": "knob"
         },
         {
-          "param": "Copy To",
-          "widget": "knob"
-        },
-        {
-          "param": "Copy Bank",
-          "widget": "switch"
-        }
-      ]
-    },
-    {
-      "name": "Steps 1-16",
-      "controls": [
-        {
-          "param": "R 1",
-          "widget": "knob"
-        },
-        {
-          "param": "R 2",
-          "widget": "knob"
-        },
-        {
-          "param": "R 3",
-          "widget": "knob"
-        },
-        {
-          "param": "R 4",
-          "widget": "knob"
-        },
-        {
-          "param": "R 5",
-          "widget": "knob"
-        },
-        {
-          "param": "R 6",
-          "widget": "knob"
-        },
-        {
-          "param": "R 7",
-          "widget": "knob"
-        },
-        {
-          "param": "R 8",
-          "widget": "knob"
-        },
-        {
-          "param": "R 9",
-          "widget": "knob"
-        },
-        {
-          "param": "R 10",
-          "widget": "knob"
-        },
-        {
-          "param": "R 11",
-          "widget": "knob"
-        },
-        {
-          "param": "R 12",
-          "widget": "knob"
-        },
-        {
-          "param": "R 13",
-          "widget": "knob"
-        },
-        {
-          "param": "R 14",
-          "widget": "knob"
-        },
-        {
-          "param": "R 15",
-          "widget": "knob"
-        },
-        {
-          "param": "R 16",
-          "widget": "knob"
-        }
-      ]
-    },
-    {
-      "name": "Steps 17-32",
-      "controls": [
-        {
-          "param": "R 17",
-          "widget": "knob"
-        },
-        {
-          "param": "R 18",
-          "widget": "knob"
-        },
-        {
-          "param": "R 19",
-          "widget": "knob"
-        },
-        {
-          "param": "R 20",
-          "widget": "knob"
-        },
-        {
-          "param": "R 21",
-          "widget": "knob"
-        },
-        {
-          "param": "R 22",
-          "widget": "knob"
-        },
-        {
-          "param": "R 23",
-          "widget": "knob"
-        },
-        {
-          "param": "R 24",
-          "widget": "knob"
-        },
-        {
-          "param": "R 25",
-          "widget": "knob"
-        },
-        {
-          "param": "R 26",
-          "widget": "knob"
-        },
-        {
-          "param": "R 27",
-          "widget": "knob"
-        },
-        {
-          "param": "R 28",
-          "widget": "knob"
-        },
-        {
-          "param": "R 29",
-          "widget": "knob"
-        },
-        {
-          "param": "R 30",
-          "widget": "knob"
-        },
-        {
-          "param": "R 31",
-          "widget": "knob"
-        },
-        {
-          "param": "R 32",
+          "param": "Edit Status",
           "widget": "knob"
         }
       ]
@@ -366,12 +207,12 @@
   ],
   "kit": {
     "theme": "cyan",
-    "accent": "ff63d5c6"
+    "accent": "ff54d9c0"
   },
   "style": {
-    "background": "ff10191d",
-    "text": "fff3faf9",
-    "muted": "ffb2c5c6",
-    "accent": "ff7ce9d5"
+    "background": "ff0c2632",
+    "text": "fff0f8ff",
+    "muted": "ff98bfcc",
+    "accent": "ff54d9c0"
   }
 }

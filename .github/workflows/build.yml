@@ -30,7 +30,7 @@ jobs:
           tools/test.sh
           export ZIG="$(python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')"
           tools/build.sh
-          "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-flstoodio-v0-6-0.so test --seconds 2 --playing
+          "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-flstoodio-v0-7-0.so test --seconds 2 --playing
       - name: Browser editing
         run: |
           python -m http.server 8765 --bind 127.0.0.1 --directory editor &

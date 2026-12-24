@@ -44,15 +44,14 @@ inline std::string exportRoot(const std::string& path) {
     return path.substr(0,at)+"/Jerzy Exports";
 }
 // Writes only a new uniquely named file. No existing pattern is replaced.
-inline ExportStatus savePattern(const ExportJob& job,const std::string& directory) {
-    const auto data=patternFile(job);
+inline ExportStatus savePatternData(const std::string& data,const std::string& directory,const std::string& prefix) {
     if(data.empty()) return ExportStatus::Empty;
     if(directory.empty()) return ExportStatus::PathError;
     if(mkdir(directory.c_str(),0755)!=0 && errno!=EEXIST) return ExportStatus::PathError;
     int dir=open(directory.c_str(),O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if(dir<0) return ExportStatus::PathError;
     for(int i=0;i<1000;++i) {
-        const auto name=std::string("Jerzy-")+(job.rack?("R"+std::to_string(job.bank+1)+"-T"+std::to_string(job.lane+1)+"-"):(job.lane==0?"A-":"B-"))+std::to_string(std::time(nullptr))+"-"+std::to_string(i)+".mpcpattern";
+        const auto name=prefix+std::to_string(std::time(nullptr))+"-"+std::to_string(i)+".mpcpattern";
         int fd=openat(dir,name.c_str(),O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0644);
         if(fd<0) { if(errno==EEXIST) continue; close(dir); return ExportStatus::WriteError; }
         size_t pos=0;
@@ -70,6 +69,9 @@ inline ExportStatus savePattern(const ExportJob& job,const std::string& director
     }
     close(dir);
     return ExportStatus::WriteError;
+}
+inline ExportStatus savePattern(const ExportJob& job,const std::string& directory) {
+    return savePatternData(patternFile(job),directory,std::string("Jerzy-")+(job.rack?("R"+std::to_string(job.bank+1)+"-T"+std::to_string(job.lane+1)+"-"):(job.lane==0?"A-":"B-")));
 }
 inline std::string moduleExportRoot() {
     Dl_info info{};
