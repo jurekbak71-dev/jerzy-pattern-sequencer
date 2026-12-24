@@ -5,7 +5,7 @@
       "controls": [
         {
           "param": "Enable",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Play Mode",
@@ -17,7 +17,7 @@
         },
         {
           "param": "Add Step",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Step Port",
@@ -45,7 +45,7 @@
         },
         {
           "param": "Mute",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Edit Status",
@@ -58,7 +58,7 @@
       "controls": [
         {
           "param": "Enable",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Play Mode",
@@ -95,7 +95,7 @@
       "controls": [
         {
           "param": "Enable",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Play Mode",
@@ -107,7 +107,7 @@
         },
         {
           "param": "Add Piano",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Piano Port",
@@ -156,11 +156,11 @@
         },
         {
           "param": "Enable",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Panic",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Transpose",
@@ -176,7 +176,7 @@
         },
         {
           "param": "Save Pattern",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Export Status",
@@ -184,11 +184,11 @@
         },
         {
           "param": "Copy Pattern",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Live Thru",
-          "widget": "switch"
+          "widget": "knob"
         },
         {
           "param": "Live Port",
