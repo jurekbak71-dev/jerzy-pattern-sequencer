@@ -19,6 +19,15 @@ public:
             !bind(name_, "snd_seq_set_client_name") ||
             !bind(create_, "snd_seq_create_simple_port") ||
             !bind(output_, "snd_seq_event_output_direct")) return;
+        // Query actual subscribers when supported by the device ALSA.
+        bind(queryAlloc_,"snd_seq_query_subscribe_malloc");
+        bind(queryFree_,"snd_seq_query_subscribe_free");
+        bind(queryRoot_,"snd_seq_query_subscribe_set_root");
+        bind(queryType_,"snd_seq_query_subscribe_set_type");
+        bind(queryIndex_,"snd_seq_query_subscribe_set_index");
+        bind(queryCount_,"snd_seq_query_subscribe_get_num_subs");
+        bind(query_,"snd_seq_query_port_subscribers");
+        bind(clientId_,"snd_seq_client_id");
         if (open_(&sequence_, "default", SND_SEQ_OPEN_OUTPUT, SND_SEQ_NONBLOCK) < 0) {
             sequence_ = nullptr;
             return;
@@ -40,6 +49,16 @@ public:
     AlsaOutput& operator=(const AlsaOutput&) = delete;
 
     bool ready() const { return ports_[0] >= 0 && ports_[1] >= 0; }
+
+    int subscribers(int port) const {
+        if(!ready()||port<0||port>1||!queryAlloc_||!queryFree_||!queryRoot_||!queryType_||!queryIndex_||!queryCount_||!query_||!clientId_)return -1;
+        snd_seq_query_subscribe_t* q=nullptr;
+        if(queryAlloc_(&q)<0||!q)return -1;
+        snd_seq_addr_t root{static_cast<unsigned char>(clientId_(sequence_)),static_cast<unsigned char>(ports_[port])};
+        queryRoot_(q,&root);queryType_(q,SND_SEQ_QUERY_SUBS_READ);queryIndex_(q,0);
+        int n=query_(sequence_,q)>=0?queryCount_(q):0;
+        queryFree_(q);return n;
+    }
 
     bool send(Message m) {
         if (m.port >= ports_.size() || ports_[m.port] < 0) return false;
@@ -76,6 +95,14 @@ private:
     decltype(&snd_seq_set_client_name) name_ = nullptr;
     decltype(&snd_seq_create_simple_port) create_ = nullptr;
     decltype(&snd_seq_event_output_direct) output_ = nullptr;
+    decltype(&snd_seq_query_subscribe_malloc) queryAlloc_=nullptr;
+    decltype(&snd_seq_query_subscribe_free) queryFree_=nullptr;
+    decltype(&snd_seq_query_subscribe_set_root) queryRoot_=nullptr;
+    decltype(&snd_seq_query_subscribe_set_type) queryType_=nullptr;
+    decltype(&snd_seq_query_subscribe_set_index) queryIndex_=nullptr;
+    decltype(&snd_seq_query_subscribe_get_num_subs) queryCount_=nullptr;
+    decltype(&snd_seq_query_port_subscribers) query_=nullptr;
+    decltype(&snd_seq_client_id) clientId_=nullptr;
 };
 
 }

@@ -1,46 +1,58 @@
-# Jerzy FLstoodio v0.7.0 — ARM64 dla MPC One G2 / OS 3.11
+# Jerzy FLstoodio v0.8.0 — wersja testowa MPC One G2 / OS 3.11
 
-Wersja testowa. Oddzielny identyfikator JrP7; wcześniejsza 0.6.0 pozostaje bez zmian.
-Nie uruchamiaj obu wersji naraz: mają te same porty Jerzy A/B.
+Wersja odrębna (UID JrP8); nie uruchamiaj równolegle 0.7.0 / 0.6.0 (wspólne porty).
+Rozpakuj ZIP na nośnik, zachowując VST2 Plugins w katalogu głównym. Możesz użyć Jerzy MPC Installer.
+Uruchom MPC ponownie, wybierz External Plugins > Jerzy FLstoodio v0.8.0.
 
-1. Włącz External Plugin Support w Preferences > Enhancements.
-2. Rozpakuj ZIP na nośnik, zachowując katalog VST2 Plugins w katalogu głównym.
-3. Uruchom MPC ponownie, wybierz Jerzy FLstoodio v0.7.0 w External Plugins.
-4. W Preferences > MIDI włącz Track dla Jerzy A/B. Na ścieżkach odbiorczych
-   wybierz właściwy port i kanał oraz Monitor In. Wyłącz wejście własnych
-   portów na ścieżce FLstoodio, żeby uniknąć pętli MIDI.
+## Pierwszy test MIDI (bez uruchamiania transportu)
+1. W Preferences > MIDI włącz Track dla Jerzy A/B. Na ścieżce instrumentu wybierz MIDI Input Jerzy A lub B, właściwy kanał oraz Monitor In.
+2. Na ścieżce FLstoodio wyłącz przyjmowanie własnych portów (pętla MIDI).
+3. Na Step Seq ustaw port i kanał patternu, a na Settings dotknij TEST MIDI NOTE.
+   Wysyła C4 na 220 ms, niezależnie od PLAY i Enable, gdy Panic jest wyłączony.
+4. Settings pokazuje stan ALSA, Host clock, liczby subskrybentów A/B, wysłanych note-on i błędów wysyłki.
+   Unknown oznacza brak obsługi zapytania. Zero oznacza brak subskrybenta (sprawdź Preferences MIDI).
+   Notes sent oznacza przyjęcie przez ALSA, nie potwierdzenie dźwięku.
+5. Włącz Enable, Pattern i PLAY na MPC. Zielone kroki są zapisane, niebieski LED wskazuje bieżącą pozycję.
+   Host clock Playing jest konieczny; Clock invalid oznacza brak wymaganych danych transportu.
 
-## Zakładki
+## Wspólne patterny
+Step i Piano edytują tę samą listę P1...P128. STEP tworzy nowy dwutaktowy pattern,
+PIANO nowy jednotaktowy. Przejście między zakładkami nie zmienia patternu.
+Step 32 pokazuje okno kolejnych szesnastek. Tap górna część = włącz/wyłącz onset.
+Wyłączenie kroku usuwa wszystkie onsets w tym kroku; nie usuwa długich nut
+zaczynających się wcześniej. Edit step / Step note zmienia wysokość pierwszego
+onsetu w kroku (pozostałe nuty akordu pozostają). Steps zmienia długość patternu
+do końca wybranego okna, usuwając nuty poza końcem, więc stosuj ostrożnie.
+Piano poziome: chromatyczne nuty w pionie, czas w poziomie, długość w komórkach.
+Pattern Play jest wspólny dla obu widoków. Song Play odtwarza wszystkie klipy.
+W Song wybierz Place pattern, dotknij dowolnego wiersza. Wiersz wyznacza trasę
+klipu (inny instrument niż domyślny instrument odsłuchu patternu jest dozwolony).
+Klipy w tym samym rzędzie nie nakładają się przy tworzeniu. Zmiana nut patternu
+aktualizuje wszystkie klipy. Wybierz na MPC sekwencję dostatecznie długą do songu.
+Piano i song mają przewijane okna. Kolor niebieski to pozycja lub klip.
+Długość: do 4096 taktów, 128 patternów, 4096 klipów, 16384 nut na pattern.
+Preset MPC przechowuje stan całego utworu. Nazwij preset w MPC nazwą utworu.
 
-- STEP SEQ: 32 kroki w 4 rzędach po 8. Górna część kwadratu włącza lub
-  wyłącza nutę (zielona dioda = nuta, szara = pauza); dolna, niebieska,
-  wybiera pitch (przeciągnij/dwuklik). Pattern wybiera pattern typu Step;
-  + PATTERN dodaje pusty pattern i przydziela wspólny numer P.
-  Port, Channel, Steps, Velocity, Swing, Chance, Mute są niezależne.
-- SONG: 8 widocznych rzędów wyjściowych, 8 kolumn taktów. Port A/B
-  i grupa 1–8 / 9–16 dają 32 trasy. Bar range przewija o 8 taktów.
-  Place pattern wybiera numer P z obu edytorów. Dotknij pustej komórki
-  w rzędzie odpowiadającym portowi/kanałowi patternu, aby umieścić jego
-  pełną długość. Dotknięcie zajętej komórki usuwa cały klip.
-  Nakładające się klipy na tej samej trasie są blokowane podczas dodawania.
-  Późniejsza zmiana routingu/długości patternu wpływa na wszystkie jego klipy.
-- PIANO: 12 chromatycznych kolumn, 8 rzędów czasu. Octave i Time page
-  przewijają. Grid od 1/4 do 1/32, Length to liczba komórek długości nuty.
-  Dotknij komórki, aby dodać nutę; ponowne dotknięcie (również jej podtrzymania)
-  usuwa ją. Możesz wstawiać kilka nut w rzędzie. Bars ustala długość;
-  skrócenie usuwa/przycina nuty poza końcem. + PATTERN dodaje pusty pattern.
-- SETTINGS: Transpose, Live Thru, Live Port/Channel, wybór patternu do eksportu
-  i kopiowania, Export Bars (Full lub 1–16), SAVE i COPY. Eksport .mpcpattern
-  na ten sam nośnik w Jerzy Exports; najpierw zatrzymaj transport.
-  Wczytaj plik ręcznie przez Browser do pustej ścieżki GRID.
+## Q-Link / dotyk / pady
+Pola mają oznaczenia fizycznych Q-Linków (banki SDK numerowane 13/9/5/1 itd.).
+Wybierz Screen Mode Q-Links. Dwuklik pola lub Enter otwiera dużą listę (MenuOverlay);
+wartości są dyskretne przez replacementStrings. Strony mają osobne +/-.
+PAD EDIT akceptuje nuty MIDI od Pad base note (domyślnie 36) do +15 na ścieżce
+FLstoodio. Przełącz PADS 17-32. Wyłącz Live Thru. Pady obsługiwane jako wejściowe
+nuty VST; mapowanie fizycznych padów zależy od konfiguracji kontrolera/hosta.
+SDK nie dokumentuje publicznego API sterowania kolorami fizycznych padów.
 
-Na każdej stronie edytora znajduje się Enable i przycisk trybu STEP PLAY /
-SONG PLAY / PIANO PLAY. Wybierz tryb jawnie: samo przejście do zakładki nie
-zmienia transportu. PLAY/STOP i tempo pochodzą z MPC; metryka aranżacji 4/4.
-Panic zatrzymuje MIDI. Wyłącz Panic, aby kontynuować. Live Thru ma priorytet
-nad odtwarzaniem sekwencera; wyłącz go, aby wrócić do aranżacji.
-Wersja ma 128 patternów łącznie, do 4096 taktów, 16384 nut na pattern Piano,
-4096 klipów. Bufory i zakres czasu ograniczono ze względów bezpieczeństwa.
-Nie ma automatycznego wykrywania nazw instrumentów MPC: etykiety A:1...B:16.
-Nie ma bezpośredniego WRITE TO GRID, drag & drop ani niezależnego BPM.
-Patterny startują puste; poprzednie projekty 0.6.0 nie migrują automatycznie.
+## Nazewnictwo
+Settings: Name route pozwala wybrać trasę i typ instrumentu z listy.
+Własne nazwy i tytuł: na nośniku obok VST2 Plugins utwórz plik tekstowy
+`Jerzy Names.txt`, np. Song=Nowy utwor, A1=Hype, A2=DrumSynth, B16=Moog
+(każdy wpis w osobnym wierszu). Kliknij LOAD NAMES. Stan z nazwami zapisuje się
+w presecie. SDK nie udostępnia nazw innych programów i tekstowej klawiatury
+dla zwykłych parametrów VST. Nazwa pliku presetu nadawana jest przez MPC.
+
+## Granice
+Nie ma migracji automatycznej 0.7.0, automatycznego wykrycia instrumentów,
+podświetlenia fizycznych padów, przeciągania klipów, próbek audio i ścieżek
+audio. W tej wersji chodzi o stabilny MIDI oraz ergonomię. Fizyczne urządzenie
+wymaga testu. Export pattern: STOP MPC, wybierz pattern, SAVE PATTERN, następnie
+wczytaj .mpcpattern z Jerzy Exports przez Browser.

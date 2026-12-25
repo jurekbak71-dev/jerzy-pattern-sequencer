@@ -35,7 +35,7 @@ jobs:
         env:
           MPC_SDK: ${{ github.workspace }}/.sdk
         run: |
-          "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-flstoodio-v0-7-0.so test --seconds 2 --playing | tee artifacts/host-sim-diagnostic.txt
+          "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-flstoodio-v0-8-0.so test --seconds 2 --playing | tee artifacts/host-sim-diagnostic.txt
       - name: Browser editing
         run: |
           python -m http.server 8765 --bind 127.0.0.1 --directory editor &

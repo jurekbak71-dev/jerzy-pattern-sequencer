@@ -24,38 +24,58 @@ int main(int argc,char** argv){
     auto* p=entry(host);assert(p->numParams==ParamCount);
     auto set=[&](int i,float v){p->setParameter(p,i,v);};
     auto get=[&](int i){return p->getParameter(p,i);};
-    // Program step 32, distinct routing, new empty pattern, select original.
+    // Pattern 1: a step event immediately appears in the horizontal piano.
     set(StepPort,1);set(StepChannel,1);set(StepPitch,60.f/127);set(StepOn,1);set(StepPitch+31,72.f/127);set(StepOn+31,1);
-    set(StepAdd,1);assert(get(StepOn)==0&&get(StepSelect)>0);
+    // C4 is lower row, octave default 5 (MIDI C4).
+    assert(get(PianoCell+88)==1);
+    set(Duration,1.f/15);set(PianoCell+56,1); // E4 pitch 64, two cells
+    assert(get(PianoCell+57)==1&&get(StepOn)==1);
+    // Add pattern through Piano, select the exact same ID in Step.
+    set(PianoAdd,1);assert(get(StepOn)==0&&get(StepSelect)>0);
+    set(PianoChannel,1.f/15);set(PianoCell+32,1); // G4
     set(StepSelect,0);assert(get(StepOn)==1&&get(StepOn+31)==1&&get(StepPort)==1);
-    // Piano polyphony, lengths, different route and a second time page.
-    set(PianoChannel,1.f/15);set(PianoBars,1.f/4095);set(Duration,1.f/15);
-    set(PianoCell+4,1);set(PianoCell+7,1);
-    assert(get(PianoCell+16)==1); // held note projected into next row
-    set(PianoPage,1.f/16383);assert(get(PianoCell+4)==0);
-    set(PianoCell+5,1);set(PianoPage,0);assert(get(PianoCell+4)==1);
-    // Playlist uses the shared pattern IDs. Route A:2 and B:16.
+    assert(get(PianoSelect)==0&&get(PianoCell+56)==1);
+    // All rows route independently; mixing edits from both views.
     set(SongSelect,1.f/127);set(SongCell+8,1);assert(get(SongCell+8)==1);
-    set(SongSelect,0);set(SongPort,1);set(SongGroup,1);set(SongCell+56,1);assert(get(SongCell+56)==1);
-    set(SongCell,1);assert(get(SongCell)==0); // wrong route rejected
+    set(SongSelect,0);set(SongCell+16,1);assert(get(SongCell+16)==1); // default B:16, actual A:3
+    set(SongPort,1);set(SongGroup,1);set(SongCell+56,1);assert(get(SongCell+56)==1);
+    set(NameRoute,1);set(NameAlias,6.f/23);
     void* bytes=nullptr;auto size=p->dispatcher(p,effGetChunk,0,0,&bytes,0);assert(size>0&&bytes);
     auto* start=static_cast<uint8_t*>(bytes);std::vector<uint8_t> chunk(start,start+size);
     p->dispatcher(p,effClose,0,0,nullptr,0);
     p=entry(host);assert(p->dispatcher(p,effSetChunk,0,size,chunk.data(),0)==1);
-    assert(get(StepOn+31)==1&&get(PianoCell+4)==1&&get(SongCell+56)==1);
+    assert(get(StepOn+31)==1&&get(PianoCell+56)==1&&get(SongCell+56)==1);
     p->dispatcher(p,effSetSampleRate,0,0,nullptr,44100);
     p->dispatcher(p,effMainsChanged,0,1,nullptr,0);
+    // Test MIDI note works with transport stopped, independently of Enable.
+    set(TestNote,1);
+    auto until=std::chrono::steady_clock::now()+1s;
+    while(delivered(0,1,15)<1&&std::chrono::steady_clock::now()<until)std::this_thread::sleep_for(1ms);
+    assert(delivered(0,1,15)==1);
+    until=std::chrono::steady_clock::now()+1s;
+    while(delivered(1,1,15)<1&&std::chrono::steady_clock::now()<until)std::this_thread::sleep_for(1ms);
+    assert(delivered(1,1,15)==1);
     set(Enable,1);set(Mode,.5f);
     t.tempo=120;t.ppqPos=0;t.flags=kVstPpqPosValid|kVstTempoValid|kVstTransportPlaying;
     float l[128]{},r[128]{};float* audio[]={l,r};
-    auto until=std::chrono::steady_clock::now()+1s;
-    while((delivered(0,1,15)<1||delivered(0,0,1)<2)&&std::chrono::steady_clock::now()<until){p->processReplacing(p,nullptr,audio,128);std::this_thread::sleep_for(1ms);}
-    assert(delivered(0,1,15)==1&&delivered(0,0,1)==2);
+    until=std::chrono::steady_clock::now()+1s;
+    while((delivered(0,1,15)<3||delivered(0,0,1)<1||delivered(0,0,2)<2)&&std::chrono::steady_clock::now()<until){
+        p->processReplacing(p,nullptr,audio,128);std::this_thread::sleep_for(1ms);
+    }
+    assert(delivered(0,1,15)==3&&delivered(0,0,1)==1&&delivered(0,0,2)==2);
+    assert(get(SongLED)==1);
     t.flags&=~kVstTransportPlaying;p->processReplacing(p,nullptr,audio,128);
-    until=std::chrono::steady_clock::now()+1s;while(delivered(1,0,1)<2&&std::chrono::steady_clock::now()<until)std::this_thread::sleep_for(1ms);
-    assert(delivered(1,0,1)==2&&delivered(1,1,15)==1);
-    // Export selected piano pattern.
-    set(ExportSelect,1.f/127);set(Save,1);
+    until=std::chrono::steady_clock::now()+1s;
+    while(delivered(1,0,2)<2&&std::chrono::steady_clock::now()<until)std::this_thread::sleep_for(1ms);
+    assert(delivered(1,0,2)==2);
+    // Hardware-pad equivalent incoming VST note (bank 17-32).
+    set(PadEdit,1);set(PadBank,1);
+    VstMidiEvent note{};note.type=kVstMidiType;note.byteSize=sizeof(note);note.midiData[0]=char(0x90);note.midiData[1]=36;note.midiData[2]=100;
+    VstEvents events{};events.numEvents=1;events.events[0]=reinterpret_cast<VstEvent*>(&note);
+    p->dispatcher(p,effProcessEvents,0,0,&events,0);p->processReplacing(p,nullptr,audio,128);
+    until=std::chrono::steady_clock::now()+1s;while(get(StepOn+16)==0&&std::chrono::steady_clock::now()<until)std::this_thread::sleep_for(1ms);
+    assert(get(StepOn+16)==1);
+    set(ExportSelect,0);set(Save,1);
     auto root=std::filesystem::path(argv[1]).parent_path().parent_path().parent_path().parent_path()/"Jerzy Exports";
     until=std::chrono::steady_clock::now()+2s;std::string data;
     while(std::chrono::steady_clock::now()<until){
@@ -63,6 +83,6 @@ int main(int argc,char** argv){
         if(data.find("]}}")!=std::string::npos)break;
         std::this_thread::sleep_for(10ms);
     }
-    assert(data.find("\"len\":480,\"1\":64")!=std::string::npos);
+    assert(data.find(R"("len":480,"1":64)")!=std::string::npos);
     p->dispatcher(p,effClose,0,0,nullptr,0);dlclose(lib);dlclose(fake);
 }

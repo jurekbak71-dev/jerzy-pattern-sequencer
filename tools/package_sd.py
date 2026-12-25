@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-plugin = Path("plugin/build/Jerzy - VST - Jerzy FLstoodio v0.7.0")
+plugin = Path("plugin/build/Jerzy - VST - Jerzy FLstoodio v0.8.0")
 version = json.loads((plugin / "plugin.json").read_text())["version"]
 output = Path("artifacts") / f"Jerzy-FLstoodio-{version}-SD.zip"
 pending = output.with_suffix(".tmp")
