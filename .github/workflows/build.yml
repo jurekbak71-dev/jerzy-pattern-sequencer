@@ -21,15 +21,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libasound2-dev
           python -m pip install ziglang==0.15.2 pillow
-          npm install --no-save --package-lock=false playwright@1.58.2
-          npx playwright install --with-deps chromium
       - name: Tests and package
         env:
           MPC_SDK: ${{ github.workspace }}/.sdk
         run: |
-          tools/test.sh
+          bash tools/test.sh
           export ZIG="$(python -c 'import pathlib, ziglang; print(pathlib.Path(ziglang.__file__).with_name("zig"))')"
-          tools/build.sh
+          bash tools/build.sh
       - name: Generic SDK diagnostic (stateful control sweeps may reject invalid edits)
         continue-on-error: true
         env:
@@ -38,6 +36,8 @@ jobs:
           "$MPC_SDK/.sdk-tools/host_sim" plugin/build/native/jerzy-flstoodio-v0-8-0.so test --seconds 2 --playing | tee artifacts/host-sim-diagnostic.txt
       - name: Browser editing
         run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
           python -m http.server 8765 --bind 127.0.0.1 --directory editor &
           trap 'kill "$!" 2>/dev/null || true' EXIT
           node tests/editor.browser.cjs

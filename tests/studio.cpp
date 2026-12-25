@@ -31,4 +31,7 @@ int main(){
     auto data=studioPatternFile(q.patterns[0],0,0,0);assert(data.find(R"("len":480,"1":64)")!=std::string::npos);
     for(int i=2;i<MaxPatterns;++i)assert(q.add(false)==i);
     assert(q.add(true)==-1);
+    Studio all;
+    for(int route=0;route<32;++route)assert(all.place(0,route,0));
+    for(int route=0;route<32;++route)assert(all.clipAt(route,0)>=0);
 }

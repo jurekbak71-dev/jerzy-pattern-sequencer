@@ -38,3 +38,8 @@ See docs/installation.md. The original modes remain available.
 ## FLstoodio 0.8.0
 Four native tabs: Step Seq, Song, Piano, Settings. See docs/installation.md.
 New shared pattern and clip state; dedicated VST integration regression.
+
+0.8.0 is a fresh native MIDI architecture: canonical shared MIDI notes, explicit
+clip routes, horizontal Piano Roll, pad note input, discrete native menu overlays,
+labelled Q-Links, diagnostics and per-song aliases. The older browser editor remains
+separate. No audio sample playback has been added in this release.
