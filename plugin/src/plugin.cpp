@@ -156,7 +156,7 @@ public:
     ~FLstoodio()override{shutdown_=true;worker_.join();exportWorker_.join();}
     void parameterChanged(int i,float v0)override{
         int v=int(std::lround(v0));
-        if(i>=AdjustBase&&i<ParamCount){if(v){raw(i,0);int p=AdjustTargets[(i-AdjustBase)/2];int x=std::clamp(getInt(p)+((i-AdjustBase)%2?1:-1),int(param(p).min),int(param(p).max));raw(p,x);parameterChanged(p,float(x));}return;}
+        if(i>=AdjustBase&&i<WaveBase){if(v){raw(i,0);int p=AdjustTargets[(i-AdjustBase)/2];int x=std::clamp(getInt(p)+((i-AdjustBase)%2?1:-1),int(param(p).min),int(param(p).max));raw(p,x);parameterChanged(p,float(x));}return;}
         if(i==AudioStatus||i>=WaveBase)return;
         if(i==SendErrors||i==Ready||i==Enable||i==Mode||i==Panic||i==Transpose||i==ExportStatusParam||i==Feedback||i==PlayPosition||(i>=RouteLabel&&i<StepPage)||(i>=SubA&&i<=SongTitle)||(i>=StepLED&&i<FocusStep))return;
         if(i==Live||i==LivePort||i==LiveChannel||i==ExportBars||i==PadEdit||i==PadBank||i==PadBase)return;

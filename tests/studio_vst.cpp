@@ -24,10 +24,14 @@ int main(int argc,char** argv){
     auto* p=entry(host);assert(p->numParams==ParamCount);
     auto set=[&](int i,float v){p->setParameter(p,i,v);};
     auto get=[&](int i){return p->getParameter(p,i);};
+    // A read-only waveform parameter must not be interpreted as a touch command.
+    for(int i=WaveBase;i<ParamCount;++i)set(i,1);
     // Pattern 1: a step event immediately appears in the horizontal piano.
     set(StepPort,1);set(StepChannel,1);set(StepPitch,60.f/127);set(StepOn,1);set(StepPitch+31,72.f/127);set(StepOn+31,1);
     // C4 is lower row, octave default 5 (MIDI C4).
     assert(get(PianoCell+88)==1);
+    set(AdjustBase+1,1);assert(get(StepSelect)==0); // nonexistent pattern rejected safely
+    set(AdjustBase+1,1);assert(get(StepSelect)==0);
     set(Duration,1.f/15);set(PianoCell+56,1); // E4 pitch 64, two cells
     assert(get(PianoCell+57)==1&&get(StepOn)==1);
     // Add pattern through Piano, select the exact same ID in Step.
