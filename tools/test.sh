@@ -42,6 +42,8 @@ plugin="$build/VST2 Plugins/Jerzy Test/VST/plugin.so"
 "$compiler" "${flags[@]}" -shared -fPIC -isystem "$MPC_SDK/framework" plugin/src/plugin.cpp -o "$plugin" -ldl -pthread
 "$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/studio_vst.cpp -Iplugin/src -o "$build/integration" -ldl -pthread
 LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/integration" "$plugin"
+"$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/wavbrowser010.cpp -Iplugin/src -o "$build/wavbrowser" -ldl -pthread
+LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/wavbrowser" "$plugin"
 echo 'Studio VST2, state, shared pattern playback and export PASS'
 "${NODE:-node}" tests/project.test.mjs
 "${NODE:-node}" --check editor/app.mjs
