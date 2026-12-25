@@ -66,3 +66,8 @@
 - Explicit MIDI test note; ALSA receiver and send/error counters, host-clock diagnostic, per-route send failures no longer permanently disable all routes.
 - Project title and instrument aliases stored in chunk; role choices or Jerzy Names.txt import, host-managed preset file name.
 - Audio investigation: SDK outputs support stereo PCM, but external sample browser and direct audio track APIs are not exposed by the VST wrapper. Separate follow-up: non-real-time WAV decoder/cache, audio scheduling and mixing tests, file reference persistence. No audio controls that pretend to work.
+
+## 0.9.0
+- Pattern grid/length independent per pattern; triplets, global velocity, individual step velocity and swing on grid.
+- Song repeat counts, variable placement grid and host-cycle unrolling.
+- Native direct touch controls; audio tab with WAV sampler, linear playback and waveform peak overview.

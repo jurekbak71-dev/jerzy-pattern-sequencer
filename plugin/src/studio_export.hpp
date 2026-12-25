@@ -7,7 +7,7 @@ inline std::string studioPatternFile(const StudioPattern& p,int id,int bars,int 
     json<<"{\"pattern\":{\"length\":9223372036854775807,\"events\":[";
     bool first=true;int limit=bars?bars*Bar:p.length;
     for(int base=0;base<limit;base+=p.length)for(auto n:p.notes){
-        int delay=(n.start%Beat16==0&&(n.start/Beat16)%2)?Beat16*p.swing/100:0;
+        int delay=(n.start/p.unit())%2?p.unit()*p.swing/100:0;
         if(base+n.start+delay>=limit||int(chanceHash(base+n.start,n.pitch,id)%100)>=p.chance)continue;
         if(!first)json<<',';
         first=false;

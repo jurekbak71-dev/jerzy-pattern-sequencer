@@ -38,7 +38,7 @@ int main(int argc,char** argv){
     // All rows route independently; mixing edits from both views.
     set(SongSelect,1.f/127);set(SongCell+8,1);assert(get(SongCell+8)==1);
     set(SongSelect,0);set(SongCell+16,1);assert(get(SongCell+16)==1); // default B:16, actual A:3
-    set(SongPort,1);set(SongGroup,1);set(SongCell+56,1);assert(get(SongCell+56)==1);
+    set(SongPort,.5f);set(SongGroup,1);set(SongCell+56,1);assert(get(SongCell+56)==1);
     set(NameRoute,1);set(NameAlias,6.f/23);
     void* bytes=nullptr;auto size=p->dispatcher(p,effGetChunk,0,0,&bytes,0);assert(size>0&&bytes);
     auto* start=static_cast<uint8_t*>(bytes);std::vector<uint8_t> chunk(start,start+size);

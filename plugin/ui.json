@@ -203,6 +203,47 @@
           "widget": "knob"
         }
       ]
+    },
+    {
+      "name": "Audio",
+      "controls": [
+        {
+          "param": "Source",
+          "widget": "knob"
+        },
+        {
+          "param": "WAV File",
+          "widget": "knob"
+        },
+        {
+          "param": "Reload WAV",
+          "widget": "knob"
+        },
+        {
+          "param": "Gain",
+          "widget": "knob"
+        },
+        {
+          "param": "Pan",
+          "widget": "knob"
+        },
+        {
+          "param": "Trim Start",
+          "widget": "knob"
+        },
+        {
+          "param": "Trim End",
+          "widget": "knob"
+        },
+        {
+          "param": "Fit WAV",
+          "widget": "knob"
+        },
+        {
+          "param": "Audio Status",
+          "widget": "knob"
+        }
+      ]
     }
   ],
   "kit": {

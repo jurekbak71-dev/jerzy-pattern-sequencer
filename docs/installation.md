@@ -1,8 +1,8 @@
-# Jerzy FLstoodio v0.8.0 — wersja testowa MPC One G2 / OS 3.11
+# Jerzy FLstoodio v0.9.0 — wersja testowa MPC One G2 / OS 3.11
 
-Wersja odrębna (UID JrP8); nie uruchamiaj równolegle 0.7.0 / 0.6.0 (wspólne porty).
+Wersja odrębna (UID JrP9); nie uruchamiaj równolegle 0.7.0 / 0.6.0 (wspólne porty).
 Rozpakuj ZIP na nośnik, zachowując VST2 Plugins w katalogu głównym. Możesz użyć Jerzy MPC Installer.
-Uruchom MPC ponownie, wybierz External Plugins > Jerzy FLstoodio v0.8.0.
+Uruchom MPC ponownie, wybierz External Plugins > Jerzy FLstoodio v0.9.0.
 
 ## Pierwszy test MIDI (bez uruchamiania transportu)
 1. W Preferences > MIDI włącz Track dla Jerzy A/B. Na ścieżce instrumentu wybierz MIDI Input Jerzy A lub B, właściwy kanał oraz Monitor In.
@@ -56,3 +56,10 @@ podświetlenia fizycznych padów, przeciągania klipów, próbek audio i ścież
 audio. W tej wersji chodzi o stabilny MIDI oraz ergonomię. Fizyczne urządzenie
 wymaga testu. Export pattern: STOP MPC, wybierz pattern, SAVE PATTERN, następnie
 wczytaj .mpcpattern z Jerzy Exports przez Browser.
+
+## 0.9.0 — WAV audio and polymeter
+- Copy user WAV files (PCM 16/24/32-bit or IEEE float32, mono/stereo, 8–192 kHz) into a folder named `Jerzy Samples` next to `VST2 Plugins` on the same drive. Reload WAV on the Audio tab. The cache accepts up to 32 files / 64 MiB decoded audio; names up to 64 bytes.
+- Select a pattern and change Source to Sampler or Linear WAV. Pick a file. Sampler uses Step/Piano notes as one-shot triggers; C4 is original pitch. Linear WAV plays at the original rate, and FIT LENGTH rounds playback duration up to the selected grid. Trim percentages, gain, pan affect both modes. Audio is summed to the plugin's stereo output, not routed to native MPC audio tracks. No recording or time stretch.
+- Place MIDI patterns on A/B rows, and audio patterns on Audio rows in Song. Grid selects the arrangement placement interval. Repeats gives the total number of pattern cycles. Pattern steps are expressed in its own grid units, including triplets. Song follows the MPC host clock, unrolling normal host cycle wraps.
+- Instrument aliases are manual: Settings > Name route > Instrument, or Jerzy Names.txt + Load Names. SDK does not expose host instrument enumeration. Use the minus/plus controls for exact increments.
+- New plugin UID/version; keep the previous version installed for existing projects. The state reader accepts JFS8 as well as JFS9; host migration is not guaranteed.

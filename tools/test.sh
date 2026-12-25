@@ -24,6 +24,9 @@ echo "Rack state, 16 tracks, 32 steps, swing, mute, solo, chance and export PASS
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/studio.cpp -o "$build/studio" -ldl
 "$build/studio"
 echo "Studio model, 32 steps, piano polyphony, clips, state and export PASS"
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/audio_studio.cpp -o "$build/audio_studio"
+"$build/audio_studio"
+echo "WAV decode, audio render, polymeter and extended Song clock PASS"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/song_engine.cpp -o "$build/song"
 "$build/song"
 echo 'Song model and playback PASS'
