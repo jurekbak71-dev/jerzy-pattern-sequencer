@@ -1,6 +1,7 @@
 #include "mpc_vst2_abi.h"
 #include "studio_params.hpp"
 #include <cassert>
+#include <cmath>
 #include <chrono>
 #include <dlfcn.h>
 #include <thread>
@@ -25,11 +26,16 @@ int main(int argc,char** argv){
     auto set=[&](int i,float v){p->setParameter(p,i,v);};
     auto get=[&](int i){return p->getParameter(p,i);};
     // A read-only waveform parameter must not be interpreted as a touch command.
-    for(int i=WaveBase;i<ParamCount;++i)set(i,1);
+    for(int i=WaveBase;i<DefaultVel;++i)set(i,1);
     // Pattern 1: a step event immediately appears in the horizontal piano.
     set(StepPort,1);set(StepChannel,1);set(StepPitch,60.f/127);set(StepOn,1);set(StepPitch+31,72.f/127);set(StepOn+31,1);
     // C4 is lower row, octave default 5 (MIDI C4).
     assert(get(PianoCell+88)==1);
+    set(FocusStep,0);set(StepVel,41.f/126);assert(std::abs(get(StepVelBase)-42.f/127)<.001f);
+    assert(std::abs(get(StepVelBase+31)-90.f/127)<.001f);
+    set(DefaultVel,119.f/126);assert(std::abs(get(StepVelBase+31)-90.f/127)<.001f);
+    set(StepLength,32.f/127);assert(std::abs(get(StepLength)-32.f/127)<.001f);set(StepLength,31.f/127);
+    set(DefaultVel,89.f/126);
     set(AdjustBase+1,1);assert(get(StepSelect)==0); // nonexistent pattern rejected safely
     set(AdjustBase+1,1);assert(get(StepSelect)==0);
     set(Duration,1.f/15);set(PianoCell+56,1); // E4 pitch 64, two cells
@@ -42,7 +48,7 @@ int main(int argc,char** argv){
     // All rows route independently; mixing edits from both views.
     set(SongSelect,1.f/127);set(SongCell+8,1);assert(get(SongCell+8)==1);
     set(SongSelect,0);set(SongCell+16,1);assert(get(SongCell+16)==1); // default B:16, actual A:3
-    set(SongPort,.5f);set(SongGroup,1);set(SongCell+56,1);assert(get(SongCell+56)==1);
+    set(SongPort,.75f);set(SongCell+56,1);assert(get(SongCell+56)==1);
     set(NameRoute,1);set(NameAlias,6.f/23);
     void* bytes=nullptr;auto size=p->dispatcher(p,effGetChunk,0,0,&bytes,0);assert(size>0&&bytes);
     auto* start=static_cast<uint8_t*>(bytes);std::vector<uint8_t> chunk(start,start+size);

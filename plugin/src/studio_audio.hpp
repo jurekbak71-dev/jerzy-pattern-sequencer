@@ -37,6 +37,13 @@ inline bool loadWav(const std::filesystem::path& path,Wav& w,size_t limit=8*1024
 }
 using SampleBank=std::vector<Wav>;
 inline int findWav(const SampleBank& bank,const std::string& n){for(size_t i=0;i<bank.size();++i)if(bank[i].name==n)return int(i);return -1;}
+class WavPreview {
+    int file_=-1;double pos_=0;
+public:
+    void start(int f){file_=f;pos_=0;}
+    void stop(){file_=-1;}
+    void process(const SampleBank& bank,double sr,float* l,float* r,int n){if(file_<0||file_>=int(bank.size())||sr<=0||!l||!r)return;const auto& w=bank[file_];for(int i=0;i<n;++i){if(pos_>=w.frames.size()){stop();break;}const auto& f=w.frames[size_t(pos_)];l[i]=std::clamp(l[i]+f[0]*.7f,-1.f,1.f);r[i]=std::clamp(r[i]+f[1]*.7f,-1.f,1.f);pos_+=w.rate/sr;}}
+};
 class AudioPlayer {
     struct Voice {int file=-1;double pos=0,step=0,end=0;float l=0,r=0;};
     std::array<Voice,64> voices_{};
@@ -75,7 +82,7 @@ public:
                 }
             };
             auto cycles=[&](const StudioPattern& p,int id,int start,int end){if(start>=b||end<=a||!p.source)return;for(int base=start+std::max(0,int((a-start)/p.length))*p.length;base<b&&base<end;base+=p.length)run(p,id,base);};
-            if(song){for(auto c:s.clips){const auto& p=s.patterns[c.pattern];cycles(p,c.pattern,c.start,c.start+p.length*c.repeats);}}
+            if(song){for(auto c:s.clips){const auto& p=s.patterns[c.pattern];if(s.tracks[c.route].audio&&s.audible(c.route))cycles(p,c.pattern,c.start,s.endOf(c));}}
             else if(s.valid(selection)&&a<1e9){const auto& p=s.patterns[selection];cycles(p,selection,0,1000000000);}
             std::sort(triggers.begin(),triggers.begin()+used,[](auto x,auto y){return x.at<y.at;});
             size_t j=0;for(int i=0;i<count;++i){

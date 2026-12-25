@@ -244,6 +244,35 @@
           "widget": "knob"
         }
       ]
+    },
+    {
+      "name": "Song Setup",
+      "controls": [
+        {
+          "param": "Manual Length",
+          "widget": "knob"
+        },
+        {
+          "param": "Song Length",
+          "widget": "knob"
+        },
+        {
+          "param": "Loop Song",
+          "widget": "knob"
+        },
+        {
+          "param": "Loop Start",
+          "widget": "knob"
+        },
+        {
+          "param": "Loop End",
+          "widget": "knob"
+        },
+        {
+          "param": "Song Status",
+          "widget": "knob"
+        }
+      ]
     }
   ],
   "kit": {

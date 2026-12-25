@@ -1,15 +1,15 @@
-# Jerzy FLstoodio v0.9.0 — wersja testowa MPC One G2 / OS 3.11
+# Jerzy FLstoodio v0.10.0 — wersja testowa MPC One G2 / OS 3.11
 
-Wersja odrębna (UID JrP9). Nie uruchamiaj równolegle starych i nowych wersji:
+Wersja odrębna (UID JrPA). Nie uruchamiaj równolegle starych i nowych wersji:
 wszystkie korzystają z portów Jerzy A/B. Zachowaj stare wersje do odczytu starych projektów.
 
 ## Instalacja
 1. Rozpakuj ZIP do katalogu głównego SD/USB (folder VST2 Plugins).
    Możesz również użyć Jerzy MPC Installer.
-2. Uruchom MPC ponownie, wybierz External Plugins > Jerzy FLstoodio v0.9.0.
+2. Uruchom MPC ponownie, wybierz External Plugins > Jerzy FLstoodio v0.10.0.
 3. Na tym samym nośniku umieść własne próbki WAV w katalogu Jerzy Samples.
 
-## Pierwszy test bez MIDI: sampler
+## Pierwszy test bez MIDI: sampler (stary tryb folderu, nadal obsługiwany)
 1. Audio > RELOAD WAV. Licznik WAV bank pokaże liczbę rozpoznanych plików.
 2. Source = Sampler. Wybierz WAV file przyciskami minus/plus.
 3. Step Seq: zaznacz kroki (zielone), wysokość C4 daje oryginalną wysokość WAV.
@@ -90,3 +90,11 @@ Export pattern: STOP MPC, wybierz pattern MIDI, SAVE PATTERN, następnie wczytaj
 .mpcpattern z Jerzy Exports przez Browser.
 Nowy UID nie gwarantuje automatycznego odczytu starych presetów, choć parser
 stanu odczytuje JFS8 i JFS9.
+
+## 0.10.0 — poprawki po odbiorze
+- Song: 40 stałych wierszy w bankach po 8. Dotknij nagłówka wiersza, ustaw AUDIO (wyłączony = MIDI), MIDI route, Track name, Mute i Solo. Wiersz zachowuje ustawienia w presecie. Zmiana typu zajętego wiersza jest blokowana, jeżeli klipy są niezgodne.
+- Song Grid domyślnie 1/16; Pn/liczba w komórce oznacza pattern i liczbę jego własnych kroków. APPEND wstawia wybrany pattern dokładnie za ostatnim klipem wybranego wiersza, również przy ułamkowym położeniu względem Song Grid. Repeats = liczba cykli. Song Setup: Auto/Manual Length, Loop Song, Start/End. Koniec zatrzymuje wyłącznie MIDI/audio wtyczki, nie transport MPC (SDK nie udostępnia publicznego polecenia STOP hosta). Song liczy czas w callbackach audio, niezależnie od zawinięć sekwencji MPC, przy bieżącym BPM.
+- Step: Note vel zmienia tylko pierwszą nutę wybranego Edit step. New vel dotyczy tylko nowych nut. Każdy krok ma wartość velocity obok wysokości. Piano: SELECT NOTE włączony -> dotknij istniejącej nuty -> Note vel; normalny tryb dodaje/usuwa. Fine len to bank 128 kroków, Steps total to faktyczna długość; przyciski -128/+128 przesuwają długość o 128. +/- przy polu Fine len zmienia dokładnie jeden krok. Długość nie jest zaokrąglana do taktu.
+- Q-Link: tryb Screen, podpis B1K1 = bank 1, fizyczne pokrętło 1 (od góry), analogicznie B2K4 itd. Mapy Row i wariant 1by4; weryfikacja na sprzęcie pozostaje wymagana.
+- Audio: własna przeglądarka WAV. DRIVE przełącza dostępne katalogi nośników (w tym dysk instalacji), UP = rodzic, OPEN DIR = wybrany katalog, +/- wybiera pozycję; PREVIEW WAV odtwarza próbkę, LOAD WAV przypisuje ją do aktualnego patternu. Nie trzeba przenosić WAV do Jerzy Samples. Niektóre ścieżki montowania MPC mogą się różnić. Pliki nie są kopiowane do presetu; zachowaj nośnik i ścieżki. Limit banku 32 WAV/64 MiB. Nagrywanie z wejścia i import projektu MPC nadal niedostępne.
+- Użyj Jerzy Names.txt i wpisów T1=Gitara, T2=Wokal (do T40) do własnych nazw ścieżek. Alias instrumentu można też wybrać na ekranie. MIDI route przypisuje rzeczywisty port i kanał, nie odczytuje automatycznie nazwy instrumentu hosta.

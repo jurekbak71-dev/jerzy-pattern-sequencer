@@ -71,3 +71,6 @@
 - Pattern grid/length independent per pattern; triplets, global velocity, individual step velocity and swing on grid.
 - Song repeat counts, variable placement grid and host-cycle unrolling.
 - Native direct touch controls; audio tab with WAV sampler, linear playback and waveform peak overview.
+
+## 0.10.0
+- Fixed arrangement tracks, independent clock, exact append, song endpoint and loop, per-note velocity, fine length controls, 4-knob bank labels, drive WAV browser and preview.

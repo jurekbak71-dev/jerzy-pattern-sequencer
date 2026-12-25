@@ -9,7 +9,12 @@ enum P {
  StepOn=38,StepPitch=70,SongCell=102,PianoCell=166,RouteLabel=262,
  StepPage=270,PadEdit,PadBank,PadBase,TestNote,SubA,SubB,Sent,HostStatus,PatternTarget,SongTitle,
  NameRoute,NameAlias,LoadNames,StepPrev,StepNext,PianoPrev,PianoNext,SongPrev,SongNext,PatternPrev,PatternNext,
- StepLED=292, PianoLED=324, SongLED=332, FocusStep=340, FocusPitch=341, BarsMinus=342, BarsPlus=343, SendErrors=344, SongGrid=345,Repeats,Source,SampleFile,ReloadWav,Gain,Pan,TrimStart,TrimEnd,FitWav,AudioStatus,FocusVel,AdjustBase,WaveBase=AdjustBase+74,ParamCount=WaveBase+32
+ StepLED=292, PianoLED=324, SongLED=332, FocusStep=340, FocusPitch=341, BarsMinus=342, BarsPlus=343, SendErrors=344, SongGrid=345,Repeats,Source,SampleFile,ReloadWav,Gain,Pan,TrimStart,TrimEnd,FitWav,AudioStatus,FocusVel,AdjustBase,WaveBase=AdjustBase+74,DefaultVel=WaveBase+32,LengthBankDown,LengthBankUp,LengthView,PianoEdit,PianoFocusView,
+ SongManual,SongLengthFine,SongLengthRead,SongLenDown,SongLenUp,SongLoop,LoopStartFine,LoopEndFine,LoopStartRead,LoopEndRead,LoopStartDown,LoopStartUp,LoopEndDown,LoopEndUp,SongStatus,
+ TrackFocus,TrackAudio,TrackMidi,TrackMute,TrackSolo,TrackAlias,AppendClip,
+ BrowserEntry,BrowserOpen,BrowserUp,BrowserLoad,BrowserPreview,BrowserDir,BrowserStatus,BrowserPage,BrowserPrev,BrowserNext,BrowserRoot,
+ TrackSelectBase,StepVelBase=TrackSelectBase+8,ExtraAdjustBase=StepVelBase+32,ParamCount=ExtraAdjustBase+16
 };
 constexpr int AdjustTargets[]={StepSelect,StepPort,StepChannel,StepLength,StepVel,StepSwing,StepChance,FocusStep,FocusPitch,PianoSelect,PianoPort,PianoChannel,PianoBars,PianoVel,Grid,Duration,Octave,SongSelect,SongPort,SongGroup,Transpose,LivePort,LiveChannel,PadBase,NameRoute,NameAlias,ExportSelect,ExportBars,SongGrid,Repeats,Source,SampleFile,Gain,Pan,TrimStart,TrimEnd,FocusVel};
+constexpr int ExtraAdjustTargets[]={DefaultVel,SongLengthFine,LoopStartFine,LoopEndFine,TrackFocus,TrackMidi,TrackAlias,BrowserEntry};
 }

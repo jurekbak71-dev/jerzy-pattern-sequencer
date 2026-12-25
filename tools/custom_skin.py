@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(sys.argv[1]).resolve()/"tools"))
 import gen_ui as g
 root=Path(__file__).resolve().parents[1]
-out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.9.0/Plugin Skins"
+out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.10.0/Plugin Skins"
 def get(o,k):return next(v for a,v in o if a==k)
 def put(o,k,v):
     for i,(a,b) in enumerate(o):
@@ -47,12 +47,16 @@ def led(bounds,p):
     return entry("play LED","Image",data,bounds,p=p)
 # Direct touch buttons, using the native Button component already used by the step grid.
 targets=[5,7,8,9,10,11,12,340,341,14,16,17,18,19,20,21,22,24,25,26,4,32,33,273,281,282,36,28,345,346,347,348,350,351,352,353,356]
+old_order=[13,9,5,1,14,10,6,2,15,11,7,3,16,12,8,4]
+extra=[463,470,475,476,484,486,489,491]
+field_q=[]
 def field(d,c,label,p,x,y,w=182,h=72,q=None,menu=True):
     box(d,x,y,w,h,"#184856","#4a8594")
-    txt(d,(x+8,y+12),((f"Q{q} " if q else "")+label),16,"#a9d8d8","lm")
+    txt(d,(x+8,y+12),((f"B{old_order.index(q)//4+1}K{old_order.index(q)%4+1} " if q else "")+label),16,"#a9d8d8","lm")
     bh=h-23
-    if p in targets:
-        i=targets.index(p)*2+357
+    if q:field_q.append((q,p,x,y,w,h))
+    if p in targets or p in extra:
+        i=targets.index(p)*2+357 if p in targets else extra.index(p)*2+542
         bw=37
         c.append(button(f"minus-{bh}",(x+2,y+22,bw,bh),i,"−","#1378cc"))
         c.append(button(f"plus-{bh}",(x+w-bw-2,y+22,bw,bh),i+1,"+","#1378cc"))
@@ -75,7 +79,17 @@ def finish(idx,im,children,qlinks,rects):
     name=f"fl-page-{idx}.png";im.save(out/name)
     tab=get(pd,"tabs")[idx];comp=get(tab,"componentDefinition")
     put(comp,"backgroundData",g.background_data("ff0d2937",name));put(comp,"componentsData",children);put(tab,"qlinkBoundsData",rects)
-    maps.append({"Tab":idx+1,"SubTab":1,"Bank Direction":"Column","Q-Links":{f"Q-Link {i}":qlinks.get(i,-1) for i in range(1,17)}})
+    # 1by4: explicit Row banking, logical slots 1..16 correspond to B1K1..B4K4.
+    for q,p,*_ in field_q:assert qlinks.get(q)==p,(idx,q,p,qlinks)
+    bounds=[]
+    for bank in range(4):
+        fields=[f[2:] for f in field_q if old_order.index(f[0])//4==bank]
+        if fields:
+            x=min(f[0] for f in fields);y=min(f[1] for f in fields);r=max(f[0]+f[2] for f in fields);b=max(f[1]+f[3] for f in fields);bounds.append(f"{x} {y} {r-x} {b-y}")
+        else:bounds.append("0 0 1 1")
+    put(tab,"qlinkBoundsData",bounds)
+    maps.append({"Tab":idx+1,"SubTab":1,"Bank Direction":"Row","Q-Links":{f"Q-Link {i+1}":qlinks.get(slot,-1) for i,slot in enumerate(old_order)}})
+    field_q.clear()
 maps=[]
 # 32 steps, dedicated light strip above each tile (blue = current position),
 # green = programmed note. Pitch is displayed and can be changed with Q5
@@ -87,11 +101,12 @@ for i in range(32):
     c.append(led((x+38,y-17,65,10),292+i))
     c.append(button("step",(x,y,104,68),38+i,"","#16865e"))
     box(d,x,y+70,104,30,"#144963","#3198ff",5)
-    c.append(val((x,y+70,104,30),23,70+i))
+    c.append(val((x,y+70,54,30),17,70+i))
+    c.append(val((x+55,y+70,49,30),17,510+i))
 # large Q banks: physical column order 13,9,5,1 and 14,10,6,2
 qs={13:5,9:7,5:341,1:8,14:340,10:10,6:11,2:12}
 for lab,p,x,y,q in [("Pattern",5,900,77,13),("Edit step",340,1082,77,14),
-                     ("MIDI port",7,900,151,9),("Velocity",10,1082,151,10),
+                     ("MIDI port",7,900,151,9),("Note vel",10,1082,151,10),
                      ("Step note",341,900,225,5),("Swing",11,1082,225,6),
                      ("Channel",8,900,299,1),("Chance",12,1082,299,2)]:
     field(d,c,lab,p,x,y,174,70,q)
@@ -103,49 +118,62 @@ c.append(button("bank",(1082,505,174,52),272,"PADS 17-32","#1378cc"))
 c.append(button("stepprev",(18,550,86,52),284,"< PAGE","#1378cc"))
 readout(d,c,"Step page",270,108,548,146,56)
 c.append(button("stepnext",(258,550,86,52),285,"PAGE >","#1378cc"))
-field(d,c,"Steps",9,350,548,154,56,15)
-c.append(button("patprev",(510,550,104,52),290,"< PAT","#1378cc"))
-c.append(button("patnext",(620,550,104,52),291,"PAT >","#1378cc"))
+field(d,c,"Fine len",9,350,548,154,56,15)
+c.append(button("length-bank-down",(510,550,78,52),464,"-128","#1378cc"))
+readout(d,c,"Steps total",466,592,548,86,56)
+c.append(button("length-bank-up",(682,550,42,52),465,"+","#1378cc"))
 field(d,c,"Grid",20,730,548,158,56,16)
-field(d,c,"Note vel",356,900,562,174,54,7)
+field(d,c,"New vel",463,900,562,174,54,7)
 readout(d,c,"Status",34,1082,562,174,54)
-qs[16]=20;qs[7]=356
+qs[16]=20;qs[7]=463
 qs[15]=9
 finish(0,im,c,qs,["896 73 182 300","1078 73 182 300","346 544 162 64"])
-# Playlist: full pattern, row determines the instrument. No rejection due to default preview route.
+# Song playlist: mixed fixed tracks, row selection then explicit route configuration.
 im,d=panel("SONG MODE");c=[];head(d,c,1)
-qs={13:24,9:25,5:26,14:345,10:346}
-for lab,p,x,w,q in [("Pattern",24,18,164,13),("Output",25,187,190,9),("Channels",26,382,156,5),("Grid",345,543,156,14),("Repeats",346,704,155,10)]:
+qs={13:24,9:25,5:345,1:346,14:484,10:486,6:489}
+for lab,p,x,w,q in [("Pattern",24,18,164,13),("Tracks",25,187,190,9),("Grid",345,382,156,5),("Repeats",346,543,156,1)]:
     field(d,c,lab,p,x,75,w,72,q)
-c.append(button("songprev",(865,85,80,55),288,"< PAGE","#1378cc"))
-readout(d,c,"Page",27,949,78,129,69)
-c.append(button("songnext",(1082,85,80,55),289,"PAGE >","#1378cc"))
-readout(d,c,"Status",34,1166,78,91,69)
-txt(d,(18,167),"INSTRUMENT / OUTPUT",17,"#a4c6cf","lm")
+c.append(button("songprev",(705,85,80,55),288,"< PAGE","#1378cc"))
+readout(d,c,"Cells",27,789,78,129,69)
+c.append(button("songnext",(922,85,80,55),289,"PAGE >","#1378cc"))
+readout(d,c,"Song",483,1006,78,121,69)
+readout(d,c,"End",471,1131,78,126,69)
+txt(d,(18,167),"TRACK / TYPE / INSTRUMENT",17,"#a4c6cf","lm")
 for col in range(8):
-    x=242+col*126;txt(d,(x+61,168),str(col+1),18,"#b2d8e1");c.append(led((x+5,181,112,7),332+col))
+    x=270+col*123;txt(d,(x+60,168),str(col+1),18,"#b2d8e1");c.append(led((x+5,181,112,7),332+col))
 for row in range(8):
-    y=191+row*49;box(d,18,y,216,46,"#184856","#30727e",5);c.append(val((22,y,208,46),25,262+row))
+    y=191+row*43
+    c.append(button("track-row",(18,y,247,40),502+row,"","#166859"))
+    c.append(val((22,y,239,40),21,262+row));c.append(hit("track-hit-"+str(row),(18,y,247,40),502+row))
     for col in range(8):
-        x=242+col*126;i=row*8+col
-        c.append(button("song-cell",(x,y,122,46),102+i,"","#145bb0"))
-        c.append(val((x,y,122,46),23,102+i));c.append(hit("clip-hit-"+str(i),(x,y,122,46),102+i))
-txt(d,(18,608),"Tap to place/remove complete patterns. Repeats = cycles; blue = clip, --- = continuation.",19,"#b6d2d9","lm")
-finish(1,im,c,qs,["14 71 702 80"])
+        x=270+col*123;i=row*8+col
+        c.append(button("song-cell",(x,y,120,40),102+i,"","#145bb0"))
+        c.append(val((x,y,120,40),19,102+i));c.append(hit("clip-hit-"+str(i),(x,y,120,40),102+i))
+# Explicit first-column row -> selected row editing, independent of other rows.
+field(d,c,"Edit row",484,18,543,112,70,14)
+c.append(button("track-type",(135,543,120,70),485,"AUDIO","#16865e"))
+field(d,c,"MIDI route",486,260,543,164,70,10)
+field(d,c,"Track name",489,429,543,203,70,6)
+c.append(button("track-mute",(637,551,94,52),487,"MUTE","#b93142"))
+c.append(button("track-solo",(736,551,94,52),488,"SOLO","#aa7818"))
+c.append(button("append",(835,551,170,52),490,"APPEND","#16865e"))
+readout(d,c,"Status",34,1010,543,246,70)
+finish(1,im,c,qs,[])
 # Piano Roll: time horizontal, ascending pitch vertically, contiguous note blocks.
 im,d=panel("PIANO ROLL");c=[];head(d,c,2)
 qs={13:14,9:16,5:17,1:22,14:20,10:21,6:19,2:18}
-for j,(lab,p,q) in enumerate([("Pattern",14,13),("Port",16,9),("Channel",17,5),("Octave",22,1),("Grid",20,14),("Note len",21,10),("Velocity",19,6)]):
+for j,(lab,p,q) in enumerate([("Pattern",14,13),("Port",16,9),("Channel",17,5),("Octave",22,1),("Grid",20,14),("Note len",21,10),("Note vel",19,6)]):
     field(d,c,lab,p,18+j*176,75,170,70,q)
 c.append(button("addpiano",(18,150,142,43),15,"+ PATTERN","#aa7818"))
-c.append(button("barminus",(166,150,60,43),342,"- STEP","#1378cc"))
-field(d,c,"Pattern steps",18,230,148,132,48,2,False)
-c.append(button("barplus",(366,150,60,43),343,"+ STEP","#1378cc"))
+c.append(button("barminus",(166,150,60,43),464,"-128","#1378cc"))
+field(d,c,"Fine len",18,230,148,132,48,2,False)
+c.append(button("barplus",(366,150,60,43),465,"+128","#1378cc"))
 c.append(button("pianoprev",(432,150,89,43),286,"< TIME","#1378cc"))
 readout(d,c,"Time page",23,525,149,140,44)
 c.append(button("pianonext",(670,150,89,43),287,"TIME >","#1378cc"))
-readout(d,c,"Instrument",279,765,149,285,45)
-readout(d,c,"Status",34,1055,149,200,45)
+readout(d,c,"Total steps",466,765,149,118,45)
+c.append(button("piano-edit",(888,150,166,43),467,"SELECT NOTE","#16865e"))
+readout(d,c,"Selected",468,1059,149,196,45)
 names=["B","A#","A","G#","G","F#","F","E","D#","D","C#","C"]
 for col in range(8):
     x=116+col*142;txt(d,(x+68,208),str(col+1),16,"#acd6dc");c.append(led((x+5,219,129,8),324+col))
@@ -155,7 +183,7 @@ for row in range(12):
     for col in range(8):
         x=116+col*142;i=row*8+col
         c.append(button("note-dark" if dark else "note-light",(x,y,141,30),166+i,"","#16865e"))
-txt(d,(18,614),"Time moves left to right. Tap to add/remove; Note len = note duration; pattern steps = total grid cells. Use octave and time page.",17,"#b6d2d9","lm")
+txt(d,(18,614),"Time moves left to right. SELECT NOTE: tap existing note, then Note vel; normal mode adds/removes notes.",17,"#b6d2d9","lm")
 finish(2,im,c,qs,["14 71 704 78","718 71 540 78"])
 # Settings: operational diagnostics, routing aliases, pad base and existing export.
 im,d=panel("SETTINGS");c=[];head(d,c,1)
@@ -182,33 +210,66 @@ txt(d,(18,520),"TEST MIDI NOTE uses the current pattern's port and channel, even
 txt(d,(18,554),"Receiver count 0 = no ALSA subscriber. Check Preferences > MIDI and receiver Monitor In.",19,"#b6d2d9","lm")
 txt(d,(18,588),"Custom song/instrument names: edit Jerzy Names.txt on the drive, then LOAD NAMES.",19,"#b6d2d9","lm")
 finish(3,im,c,qs,["14 74 810 82","14 188 495 194"])
-# Audio: loaded WAV peak overview + actual sampler/linear playback controls.
-im,d=panel("AUDIO / SAMPLER");c=[];head(d,c,0)
-qs={13:347,9:348,5:350,1:351,14:352,10:353,6:14,2:20}
+# Audio & file browser: same page, directory navigation and independent preview.
+im,d=panel("AUDIO / WAV BROWSER");c=[];head(d,c,0)
+qs={13:347,9:348,5:350,1:351,14:352,10:353,6:14,2:20,15:491}
 field(d,c,"Source",347,18,76,275,78,13)
-field(d,c,"WAV file",348,301,76,530,78,9)
+field(d,c,"Loaded WAV",348,301,76,530,78,9)
 c.append(button("reload-wav",(840,86,206,57),349,"RELOAD WAV","#aa7818"))
 readout(d,c,"WAV bank",355,1055,76,202,78)
-box(d,18,167,1239,233,"#102d3a","#427986",7)
+box(d,18,163,1239,103,"#102d3a","#427986",7)
 for j in range(32):
     name="wave-peak.png"
     if j==0:
-        imw=Image.new("RGBA",(36,16*210));dw=ImageDraw.Draw(imw)
+        imw=Image.new("RGBA",(36,16*90));dw=ImageDraw.Draw(imw)
         for k in range(16):
-            mid=k*210+105;half=max(1,int(k*6.8))
+            mid=k*90+45;half=max(1,int(k*2.85))
             dw.rectangle((1,mid-half,34,mid+half),fill="#53d5bd")
         imw.save(out/name)
     data=g.obj(("version",2),("imageType","FilmStrip"),("colour","0"),("image",name),("numFrames",16),("handleName","Data"))
-    c.append(entry("WAV peak","Image",data,(27+j*38,178,36,210),p=431+j))
+    c.append(entry("WAV peak","Image",data,(27+j*38,169,36,90),p=431+j))
 for lab,p,x,q in [("Gain",350,18,5),("Pan",351,225,1),("Start %",352,432,14),("End %",353,639,10),("Pattern",14,846,6)]:
-    field(d,c,lab,p,x,415,200,76,q)
-c.append(button("fit-wav",(1054,425,202,57),354,"FIT LENGTH","#aa7818"))
-field(d,c,"Grid",20,18,505,200,76,2)
-readout(d,c,"Pattern steps",18,225,505,200,76)
-txt(d,(442,525),"Sampler: Step/Piano notes trigger WAV (C4 = original pitch).",20,"#b6d2d9","lm")
-txt(d,(442,556),"Linear WAV: place pattern on Song > Audio row. No time stretch.",20,"#b6d2d9","lm")
-txt(d,(18,607),"Put WAV files in Jerzy Samples on the SD/USB drive. Output = this plugin stereo.",18,"#b6d2d9","lm")
-finish(4,im,c,qs,["14 72 822 86","14 411 1036 85"])
+    field(d,c,lab,p,x,273,200,66,q)
+c.append(button("fit-wav",(1054,281,202,50),354,"FIT LENGTH","#aa7818"))
+field(d,c,"Grid",20,18,345,200,66,2)
+readout(d,c,"Pattern steps",466,225,345,200,66)
+readout(d,c,"Folder",496,432,345,824,66)
+field(d,c,"File / folder",491,18,417,520,74,15)
+c.append(button("browser-open",(545,427,140,54),492,"OPEN DIR","#1378cc"))
+c.append(button("browser-up",(692,427,110,54),493,"UP","#1378cc"))
+c.append(button("browser-root",(809,427,143,54),501,"DRIVE","#1378cc"))
+c.append(button("browser-prev",(959,427,80,54),499,"<","#1378cc"))
+readout(d,c,"Page",498,1044,417,92,74)
+c.append(button("browser-next",(1141,427,110,54),500,">","#1378cc"))
+c.append(button("preview",(18,505,240,56),495,"PREVIEW WAV","#aa7818"))
+c.append(button("load-wav",(266,505,240,56),494,"LOAD WAV","#16865e"))
+readout(d,c,"Items",497,514,505,170,56)
+readout(d,c,"Status",34,693,505,240,56)
+txt(d,(18,607),"Open folders on the drive, preview WAV, then LOAD WAV into the selected pattern.",18,"#b6d2d9","lm")
+finish(4,im,c,qs,[])
+# Dedicated Song length / loop controls, no large-range Q-Link.
+im,d=panel("SONG SETUP");c=[];head(d,c,1)
+qs={13:470,9:475,5:476}
+c.append(button("song-manual",(18,88,232,58),469,"MANUAL LENGTH","#16865e"))
+readout(d,c,"Song length (grid cells)",471,260,78,280,78)
+field(d,c,"Song length fine",470,550,78,270,78,13)
+c.append(button("songlen-minus",(830,88,160,58),472,"-128","#1378cc"))
+c.append(button("songlen-plus",(998,88,160,58),473,"+128","#1378cc"))
+c.append(button("song-loop",(18,195,232,58),474,"LOOP SONG","#16865e"))
+readout(d,c,"Loop start (cells)",477,260,185,280,78)
+field(d,c,"Start fine",475,550,185,270,78,9)
+c.append(button("loopstart-minus",(830,195,160,58),479,"-128","#1378cc"))
+c.append(button("loopstart-plus",(998,195,160,58),480,"+128","#1378cc"))
+readout(d,c,"Loop end (cells)",478,260,292,280,78)
+field(d,c,"End fine",476,550,292,270,78,5)
+c.append(button("loopend-minus",(830,302,160,58),481,"-128","#1378cc"))
+c.append(button("loopend-plus",(998,302,160,58),482,"+128","#1378cc"))
+readout(d,c,"Grid",345,18,292,232,78)
+readout(d,c,"Transport",483,18,402,280,78)
+txt(d,(18,510),"AUTO ends at last clip. MANUAL overrides length. Loop end is exclusive.",21,"#b6d2d9","lm")
+txt(d,(18,547),"Song stops its own audio/MIDI; MPC transport is not controlled by the plugin.",21,"#b6d2d9","lm")
+txt(d,(18,585),"Fine value uses 128-cell banks; +/-128 extends the range. Song grid is on Song tab.",19,"#b6d2d9","lm")
+finish(5,im,c,qs,[])
 # Replacement strings quantize MPC's wheel/Q-Links to the exact parameter steps.
 # Large range pages have explicit +/- buttons instead of coarse drag.
 rep={}
@@ -218,22 +279,23 @@ for p in (7,16,32):choices(p,["Jerzy A","Jerzy B"])
 for p in (8,17,33):choices(p,range(1,17))
 for p in (340,):choices(p,range(1,33))
 for p in (10,19):choices(p,range(1,128))
-choices(11,range(51));choices(12,range(16));choices(20,["1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(21,range(1,17));choices(22,range(-1,10));choices(26,["1-8","9-16"]);choices(28,["Full"]+list(range(1,17)));choices(4,range(-12,13))
+choices(11,range(51));choices(12,range(101));choices(20,["1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(21,range(1,17));choices(22,range(-1,10));choices(26,["1-8","9-16"]);choices(28,["Full"]+list(range(1,17)));choices(4,range(-12,13))
 notes=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]
 choices(341,[notes[i%12]+str(i//12-1) for i in range(128)])
 choices(273,[str(i) for i in range(113)])
 choices(281,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)])
 choices(282,["A/B channel","Kick","Snare","Hi-hat","Drums","Percussion","Bass","Sub Bass","Piano","Keys","Organ","Synth","Lead","Pad","Strings","Guitar","Acoustic","Brass","Vocal","FX","Sampler","DrumSynth","Hype","TubeSynth"])
 # three mode steps preserve old index 2 as pattern mode.
-choices(2,["Pattern","Song","Pattern"]);choices(25,["Jerzy A","Jerzy B","Audio"]);choices(345,["Bar","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(347,["MIDI","Sampler","Linear WAV"])
+choices(2,["Pattern","Song","Pattern"]);choices(25,["1-8","9-16","17-24","25-32","33-40"]);choices(345,["Bar","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(347,["MIDI","Sampler","Linear WAV"]);choices(9,range(1,129));choices(18,range(1,129));choices(470,range(1,129));choices(475,range(1,129));choices(476,range(1,129));choices(463,range(1,128));choices(484,range(1,9));choices(486,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)]);choices(489,rep[282])
 put(pd,"replacementStrings",[g.obj(("key",f"Parameter {p}"),("value",v)) for p,v in rep.items()])
 (out/"TUI.json").write_text(g.dump_json(t)+"\n")
 q={"version":4,"info":{"version":1,"type":"CompleteDescription"},"Screen Mode Q-Links":{"version":4,"map":maps},"Program Mode Q-Links":maps[0]["Q-Links"]}
 (out/"Q-Links.json").write_text(json.dumps(q,indent=2)+"\n")
+(out/"Q-Links - 1by4.json").write_text(json.dumps(q,indent=2)+"\n")
 assert g.dump_json(load(out/"TUI.json"))==g.dump_json(t)
 for name in g.referenced_images(t,set()):assert (out/name).is_file(),name
 for idx,lo,expected in [(0,38,64),(1,102,64),(2,166,96)]:
     tab=get(pd,"tabs")[idx];cs=get(get(tab,"componentDefinition"),"componentsData")
     refs={v for e in cs for m in get(get(e,"handle remapping"),"map") for k,v in m if k=="value"}
     assert all(f"Parameter {i}" in refs for i in range(lo,lo+expected)),(idx,refs)
-print("Five native pages, direct touch buttons and WAV overview")
+print("Six native pages, fixed mixed tracks, song setup and WAV browser")
