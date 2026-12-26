@@ -10,7 +10,7 @@ mkdir -p artifacts
 mkdir -p plugin/src/alsa
 cp -a /usr/include/alsa/. plugin/src/alsa/
 trap 'rm -rf plugin/src/alsa' EXIT
-rm -rf 'plugin/build/Jerzy - VST - Jerzy FLstoodio v0.11.0'
+rm -rf 'plugin/build/Jerzy - VST - Jerzy FLstoodio v0.12.0'
 # Narrow only the required-key policy for this explicitly ARM64-only package.
 python3 - "$MPC_SDK/tools/validate.py" <<'PY'
 import pathlib,sys
@@ -23,10 +23,10 @@ p.write_text(s.replace(old,new))
 PY
 python3 "$MPC_SDK/tools/build.py" plugin --zig "$ZIG" --target arm64
 python3 tools/custom_skin.py "$MPC_SDK"
-python3 "$MPC_SDK/tools/validate.py" 'plugin/build/Jerzy - VST - Jerzy FLstoodio v0.11.0' --params plugin/build/params.json
+python3 "$MPC_SDK/tools/validate.py" 'plugin/build/Jerzy - VST - Jerzy FLstoodio v0.12.0' --params plugin/build/params.json
 python3 - <<'PY'
 import json, pathlib, struct, xml.etree.ElementTree as ET
-p=pathlib.Path("plugin/build/Jerzy - VST - Jerzy FLstoodio v0.11.0")
+p=pathlib.Path("plugin/build/Jerzy - VST - Jerzy FLstoodio v0.12.0")
 m=json.loads((p/"plugin.json").read_text())
 assert "file32" not in m
 b=(p/m["file64"]).read_bytes()

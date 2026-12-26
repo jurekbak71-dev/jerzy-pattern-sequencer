@@ -29,6 +29,8 @@ echo "Studio model, 32 steps, piano polyphony, clips, state and export PASS"
 echo "WAV decode, audio render, polymeter and extended Song clock PASS"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/song010.cpp -o "$build/song010"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/arranger011.cpp -o "$build/arranger011"
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/record012.cpp -o "$build/record012"
+"$build/record012"
 "$build/arranger011"
 "$build/song010"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/song_engine.cpp -o "$build/song"
@@ -46,6 +48,8 @@ plugin="$build/VST2 Plugins/Jerzy Test/VST/plugin.so"
 LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/integration" "$plugin"
 "$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/wavbrowser010.cpp -Iplugin/src -o "$build/wavbrowser" -ldl -pthread
 LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/wavbrowser" "$plugin"
+ "$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/record_vst012.cpp -Iplugin/src -o "$build/recordvst" -ldl -pthread
+LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/recordvst" "$plugin"
 echo 'Studio VST2, state, shared pattern playback and export PASS'
 "${NODE:-node}" tests/project.test.mjs
 "${NODE:-node}" --check editor/app.mjs

@@ -1,13 +1,14 @@
 {
-  "name": "Jerzy FLstoodio v0.11.0",
+  "name": "Jerzy FLstoodio v0.12.0",
   "manufacturer": "Jerzy",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "format": "vst2",
-  "kind": "instrument",
-  "uid": "JrPB",
-  "numInputs": 0,
+  "kind": "effect",
+  "uid": "JrPC",
+  "numInputs": 2,
   "numOutputs": 2,
   "category": "Tools",
-  "file64": "VST/jerzy-flstoodio-v0-11-0-arm64.so",
-  "description": "32-step sequencer, editable Song and Piano Roll grids, shared patterns, native MPC pattern export"
+  "file64": "VST/jerzy-flstoodio-v0-12-0-arm64.so",
+  "description": "Linear MIDI and audio arranger with stereo input recording and sample sequencer",
+  "shortName": "FLstoodio"
 }

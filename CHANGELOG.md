@@ -1,3 +1,9 @@
+## 0.12.0 — Audio input and ergonomic layout
+
+- Stereo VST2 insert, real input monitor/peak, record into a WAV file and add independent Song clip.
+- 8-row touch file browser with system root and direct sample/Song loading; larger Step and Song controls.
+- Persist selected clip, note and view metadata in extra state. Physical MPC input and pad delivery remain unverified.
+
 # Historia zmian
 
 ## 0.3.0 · próba Playlist na MPC
