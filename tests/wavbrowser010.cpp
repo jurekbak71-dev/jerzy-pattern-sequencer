@@ -27,6 +27,14 @@ int main(int argc,char** argv){
     p->dispatcher(p,effSetSampleRate,0,0,nullptr,44100);p->dispatcher(p,effMainsChanged,0,1,nullptr,0);
     t.tempo=120;t.ppqPos=0;t.flags=kVstPpqPosValid|kVstTempoValid;
     float l[128]{},r[128]{};float* stereo[]={l,r};p->processReplacing(p,nullptr,stereo,128);assert(l[0]>.3f&&r[0]>.3f);
+    // Direct linear import is independent of the selected MIDI pattern.
+    set(BrowserUse,1);until=std::chrono::steady_clock::now()+2s;while(display(SongWav)!="fixture.wav"&&std::chrono::steady_clock::now()<until)std::this_thread::sleep_for(20ms);
+    assert(display(SongWav)=="fixture.wav"&&get(Source)==0);
+    for(int k=0;k<32;++k)p->processReplacing(p,nullptr,stereo,128);
+    set(SongPort,1);set(SongCell,1);assert(get(SongCell)==1&&get(Source)==0);
+    set(Enable,1);set(Mode,.5f);t.flags|=kVstTransportPlaying;
+    p->processReplacing(p,nullptr,stereo,128);assert(l[0]>.4f&&r[0]>.4f);
+    t.flags&=~kVstTransportPlaying;p->processReplacing(p,nullptr,stereo,128);set(Mode,0);
     set(BrowserLoad,1);until=std::chrono::steady_clock::now()+2s;while(get(Source)<.49f&&std::chrono::steady_clock::now()<until)std::this_thread::sleep_for(20ms);assert(get(Source)==.5f&&display(SampleFile)=="fixture.wav");
     // wait for audition to finish and program sampler independently
     for(int k=0;k<32;++k)p->processReplacing(p,nullptr,stereo,128);

@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(sys.argv[1]).resolve()/"tools"))
 import gen_ui as g
 root=Path(__file__).resolve().parents[1]
-out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.10.0/Plugin Skins"
+out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.11.0/Plugin Skins"
 def get(o,k):return next(v for a,v in o if a==k)
 def put(o,k,v):
     for i,(a,b) in enumerate(o):
@@ -128,36 +128,72 @@ readout(d,c,"Status",34,1082,562,174,54)
 qs[16]=20;qs[7]=463
 qs[15]=9
 finish(0,im,c,qs,["896 73 182 300","1078 73 182 300","346 544 162 64"])
-# Song playlist: mixed fixed tracks, row selection then explicit route configuration.
-im,d=panel("SONG MODE");c=[];head(d,c,1)
-qs={13:24,9:25,5:345,1:346,14:484,10:486,6:489}
-for lab,p,x,w,q in [("Pattern",24,18,164,13),("Tracks",25,187,190,9),("Grid",345,382,156,5),("Repeats",346,543,156,1)]:
-    field(d,c,lab,p,x,75,w,72,q)
-c.append(button("songprev",(705,85,80,55),288,"< PAGE","#1378cc"))
-readout(d,c,"Cells",27,789,78,129,69)
-c.append(button("songnext",(922,85,80,55),289,"PAGE >","#1378cc"))
-readout(d,c,"Song",483,1006,78,121,69)
-readout(d,c,"End",471,1131,78,126,69)
-txt(d,(18,167),"TRACK / TYPE / INSTRUMENT",17,"#a4c6cf","lm")
-for col in range(8):
-    x=270+col*123;txt(d,(x+60,168),str(col+1),18,"#b2d8e1");c.append(led((x+5,181,112,7),332+col))
+# Native linear timeline. Adjacent image slices join without tile borders;
+# partial slices show the real clip boundaries at quarter-cell resolution.
+im,d=panel("SONG / ARRANGER");c=[];head(d,c,1)
+qs={13:24,9:25,5:345,1:346,14:486,10:489}
+field(d,c,"Pattern",24,18,70,164,64,13)
+field(d,c,"Tracks",25,187,70,168,64,9)
+field(d,c,"Snap",345,360,70,154,64,5)
+field(d,c,"Repeat",346,519,70,142,64,1)
+readout(d,c,"Audio source",570,666,70,310,64)
+c.append(button("select-tool",(981,79,132,48),559,"SELECT","#1378cc",2,0))
+c.append(button("draw-tool",(1118,79,138,48),559,"INSERT","#16865e",2,1))
+c.append(button("songprev",(18,140,80,40),288,"<","#1378cc"))
+readout(d,c,"Timeline",27,102,137,284,46)
+c.append(button("songnext",(390,140,80,40),289,">","#1378cc"))
+c.append(button("zoom-out",(478,140,70,40),572,"−","#1378cc"))
+readout(d,c,"Zoom",558,552,137,120,46)
+c.append(button("zoom-in",(676,140,70,40),573,"+","#1378cc"))
+readout(d,c,"Cursor",571,750,137,205,46)
+readout(d,c,"Song",483,960,137,145,46)
+c.append(button("song-loop-direct",(1110,140,146,40),474,"LOOP","#16865e"))
+# 16 slices at 64px each. Four fractional boundaries and 4 peak levels.
+w,h=64,36
+strip=Image.new("RGBA",(w,h*101));ds=ImageDraw.Draw(strip)
+shapes=[(a,b) for a in range(4) for b in range(a+1,5)]
+for frame in range(1,101):
+    audio=frame>20;sel=(frame>60 if audio else frame>10)
+    n=frame-(61 if sel else 21) if audio else frame-(11 if sel else 1)
+    shape,peak=(n//4,n%4) if audio else (n,0)
+    a,b=shapes[shape];x0=a*w//4;x1=b*w//4-1;y=frame*h
+    base=("#147e82" if audio else "#215f9c") if not sel else ("#25a98f" if audio else "#287dc9")
+    ds.rectangle((x0,y+1,x1,y+h-2),fill=base)
+    ds.line((x0,y+1,x1,y+1),fill="#8fffe0" if sel else "#65b9c9",width=2)
+    if a>0:ds.line((x0,y+1,x0,y+h-2),fill="#9fe7ed",width=2)
+    if b<4:ds.line((x1,y+1,x1,y+h-2),fill="#9fe7ed",width=2)
+    if audio:
+        mid=y+h//2+3
+        ds.line((x0,mid,x1,mid),fill="#c9f8d7")
+        if peak:ds.rectangle((x0+1,mid-peak*3,max(x0+1,x1-1),mid+peak*3),fill="#9be9cb")
+    else:
+        ds.line((x0,y+h-5,x1,y+h-5),fill="#6ab8e8",width=2)
+strip.save(out/"timeline-clips.png")
+image_data=g.obj(("version",2),("imageType","FilmStrip"),("colour","0"),("image","timeline-clips.png"),("numFrames",101),("handleName","Data"))
+txt(d,(18,197),"TRACK / ROUTE",16,"#a4c6cf","lm")
+for col in range(16):
+    x=232+col*w;txt(d,(x+w//2,196),str(col+1),16,"#b2d8e1");c.append(led((x+1,207,w-2,7),332+col if col<8 else 766+col-8))
 for row in range(8):
-    y=191+row*43
-    c.append(button("track-row",(18,y,247,40),502+row,"","#166859"))
-    c.append(val((22,y,239,40),21,262+row));c.append(hit("track-hit-"+str(row),(18,y,247,40),502+row))
-    for col in range(8):
-        x=270+col*123;i=row*8+col
-        c.append(button("song-cell",(x,y,120,40),102+i,"","#145bb0"))
-        c.append(val((x,y,120,40),19,102+i));c.append(hit("clip-hit-"+str(i),(x,y,120,40),102+i))
-# Explicit first-column row -> selected row editing, independent of other rows.
-field(d,c,"Edit row",484,18,543,112,70,14)
-c.append(button("track-type",(135,543,120,70),485,"AUDIO","#16865e"))
-field(d,c,"MIDI route",486,260,543,164,70,10)
-field(d,c,"Track name",489,429,543,203,70,6)
-c.append(button("track-mute",(637,551,94,52),487,"MUTE","#b93142"))
-c.append(button("track-solo",(736,551,94,52),488,"SOLO","#aa7818"))
-c.append(button("append",(835,551,170,52),490,"APPEND","#16865e"))
-readout(d,c,"Status",34,1010,543,246,70)
+    y=219+row*37
+    c.append(button("track-row",(18,y,209,36),502+row,"","#166859"))
+    c.append(val((21,y,203,36),17,262+row));c.append(hit("track-hit-"+str(row),(18,y,209,36),502+row))
+    for col in range(16):
+        x=232+col*w;i=row*16+col;p=102+row*8+col if col<8 else 574+row*8+col-8
+        d.rectangle((x,y,x+w-1,y+h-1),fill="#112e3c",outline="#1c4051")
+        c.append(entry("clip shape","Image",image_data,(x,y,w,h),p=638+i))
+        c.append(val((x,y+1,w,h-2),15,p))
+        c.append(hit("timeline-hit-"+str(i),(x,y,w,h),p))
+# Clip editing row; the selected clip explains exactly which object is affected.
+readout(d,c,"Selected clip",569,18,518,340,50)
+for j,(label,p) in enumerate([("DEL",561),("COPY",562),("←",563),("→",564),("TRIM L",565),("TRIM R",566),("LOOP +",567),("SPLIT",568)]):
+    c.append(button("clip-action-"+str(p),(363+j*112,524,108,43),p,label,"#b93142" if p==561 else "#1378cc"))
+c.append(button("track-type",(18,577,124,43),485,"AUDIO","#16865e"))
+field(d,c,"MIDI route",486,146,570,180,54,14)
+field(d,c,"Track name",489,330,570,250,54,10)
+c.append(button("track-mute",(585,577,105,43),487,"MUTE","#b93142"))
+c.append(button("track-solo",(695,577,105,43),488,"SOLO","#aa7818"))
+c.append(button("append",(805,577,170,43),490,"APPEND","#16865e"))
+readout(d,c,"Status",34,980,570,276,54)
 finish(1,im,c,qs,[])
 # Piano Roll: time horizontal, ascending pitch vertically, contiguous note blocks.
 im,d=panel("PIANO ROLL");c=[];head(d,c,2)
@@ -242,10 +278,11 @@ c.append(button("browser-prev",(959,427,80,54),499,"<","#1378cc"))
 readout(d,c,"Page",498,1044,417,92,74)
 c.append(button("browser-next",(1141,427,110,54),500,">","#1378cc"))
 c.append(button("preview",(18,505,240,56),495,"PREVIEW WAV","#aa7818"))
-c.append(button("load-wav",(266,505,240,56),494,"LOAD WAV","#16865e"))
-readout(d,c,"Items",497,514,505,170,56)
-readout(d,c,"Status",34,693,505,240,56)
-txt(d,(18,607),"Open folders on the drive, preview WAV, then LOAD WAV into the selected pattern.",18,"#b6d2d9","lm")
+c.append(button("load-wav",(266,505,240,56),494,"TO SAMPLER","#16865e"))
+c.append(button("use-song",(514,505,240,56),560,"USE IN SONG","#1378cc"))
+readout(d,c,"Items",497,760,505,170,56)
+readout(d,c,"Status",34,935,505,320,56)
+txt(d,(18,607),"Choose TO SAMPLER for a pattern, or USE IN SONG then tap an empty AUDIO track.",18,"#b6d2d9","lm")
 finish(4,im,c,qs,[])
 # Dedicated Song length / loop controls, no large-range Q-Link.
 im,d=panel("SONG SETUP");c=[];head(d,c,1)
@@ -286,7 +323,7 @@ choices(273,[str(i) for i in range(113)])
 choices(281,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)])
 choices(282,["A/B channel","Kick","Snare","Hi-hat","Drums","Percussion","Bass","Sub Bass","Piano","Keys","Organ","Synth","Lead","Pad","Strings","Guitar","Acoustic","Brass","Vocal","FX","Sampler","DrumSynth","Hype","TubeSynth"])
 # three mode steps preserve old index 2 as pattern mode.
-choices(2,["Pattern","Song","Pattern"]);choices(25,["1-8","9-16","17-24","25-32","33-40"]);choices(345,["Bar","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(347,["MIDI","Sampler","Linear WAV"]);choices(9,range(1,129));choices(18,range(1,129));choices(470,range(1,129));choices(475,range(1,129));choices(476,range(1,129));choices(463,range(1,128));choices(484,range(1,9));choices(486,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)]);choices(489,rep[282])
+choices(2,["Pattern","Song","Pattern"]);choices(25,["1-8","9-16","17-24","25-32","33-40"]);choices(345,["Bar","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(558,rep[345]);choices(559,["Select","Insert"]);choices(347,["MIDI","Sampler","Linear WAV"]);choices(9,range(1,129));choices(18,range(1,129));choices(470,range(1,129));choices(475,range(1,129));choices(476,range(1,129));choices(463,range(1,128));choices(484,range(1,9));choices(486,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)]);choices(489,rep[282])
 put(pd,"replacementStrings",[g.obj(("key",f"Parameter {p}"),("value",v)) for p,v in rep.items()])
 (out/"TUI.json").write_text(g.dump_json(t)+"\n")
 q={"version":4,"info":{"version":1,"type":"CompleteDescription"},"Screen Mode Q-Links":{"version":4,"map":maps},"Program Mode Q-Links":maps[0]["Q-Links"]}

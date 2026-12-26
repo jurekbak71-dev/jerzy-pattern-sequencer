@@ -57,7 +57,14 @@ struct StudioPattern {
         notes.push_back({t,duration,p,velocity});sort();return true;
     }
 };
-struct StudioClip {int pattern, start, route, repeats=1;};
+struct StudioClip {
+    int pattern,start,route,repeats=1;
+    // Independent linear audio clips have no pattern. All positions are ticks.
+    int span=0,offset=0,cycle=0,gain=100,pan=50;
+    std::string sample;
+    StudioClip(int p,int t,int r,int n=1):pattern(p),start(t),route(r),repeats(n){}
+    bool audio()const{return pattern<0;}
+};
 struct Track {int midi=0;bool audio=false,mute=false,solo=false;std::string name;};
 constexpr int Tracks=40;
 struct Studio {
@@ -70,9 +77,36 @@ struct Studio {
     int songLength=Bar*4,loopStart=0,loopEnd=0; // ticks; zero end = song end
     Studio(){for(int i=0;i<Tracks;++i){tracks[i].midi=i%32;tracks[i].audio=i>=32;}add(true);}
     bool audible(int row)const{if(row<0||row>=Tracks||tracks[row].mute)return false;bool solo=false;for(auto& t:tracks)solo|=t.solo;return !solo||tracks[row].solo;}
-    int endOf(const StudioClip& c)const{return int(std::min<int64_t>(MaxBars*Bar,int64_t(c.start)+int64_t(patterns[c.pattern].length)*c.repeats));}
-    int trackEnd(int row)const{int e=0;for(auto c:clips)if(c.route==row)e=std::max(e,endOf(c));return e;}
-    int end()const{if(manual)return songLength;int e=0;for(auto c:clips)e=std::max(e,endOf(c));return e;}
+    int duration(const StudioClip& c)const{return c.span?c.span:int(std::min<int64_t>(MaxBars*Bar,int64_t(c.audio()?c.cycle:patterns[c.pattern].length)*c.repeats));}
+    int endOf(const StudioClip& c)const{return int(std::min<int64_t>(MaxBars*Bar,int64_t(c.start)+duration(c)));}
+    bool fits(const StudioClip& c,int ignore=-1)const{
+        if(c.start<0||c.route<0||c.route>=Tracks||duration(c)<1||int64_t(c.start)+duration(c)>MaxBars*Bar)return false;
+        for(int i=0;i<int(clips.size());++i)if(i!=ignore&&clips[i].route==c.route&&clips[i].start<endOf(c)&&endOf(clips[i])>c.start)return false;
+        return true;
+    }
+    bool placeAudio(const std::string& sample,int row,int start,int length,int repeats=1){
+        if(sample.empty()||row<0||row>=Tracks||!tracks[row].audio||length<1||repeats<1||repeats>128||clips.size()>=MaxClips||int64_t(length)*repeats>MaxBars*Bar)return false;
+        StudioClip c(-1,start,row,repeats);c.sample=sample;c.cycle=length;c.span=length*repeats;
+        if(!fits(c))return false;
+        clips.push_back(std::move(c));return true;
+    }
+    bool moveClip(int i,int to){if(i<0||i>=int(clips.size()))return false;auto c=clips[i];c.start=to;if(!fits(c,i))return false;clips[i]=std::move(c);return true;}
+    bool trimClip(int i,int left,int right){
+        if(i<0||i>=int(clips.size()))return false;
+        auto c=clips[i];int len=duration(c);if(left<0||left>=len||int64_t(len)-left+right<1||int64_t(len)-left+right>MaxBars*Bar)return false;
+        c.start+=left;c.offset=(c.offset+left)%(c.audio()?c.cycle:patterns[c.pattern].length);c.span=len-left+right;
+        if(!fits(c,i))return false;
+        clips[i]=std::move(c);return true;
+    }
+    bool splitClip(int i,int at){
+        if(i<0||i>=int(clips.size())||clips.size()>=MaxClips)return false;
+        auto c=clips[i];int delta=at-c.start,len=duration(c);if(delta<=0||delta>=len)return false;
+        clips[i].span=delta;c.start=at;c.offset=(c.offset+delta)%(c.audio()?c.cycle:patterns[c.pattern].length);c.span=len-delta;clips.push_back(std::move(c));return true;
+    }
+    bool duplicateClip(int i){if(i<0||i>=int(clips.size())||clips.size()>=MaxClips)return false;auto c=clips[i];c.start=endOf(c);if(!fits(c))return false;clips.push_back(std::move(c));return true;}
+
+    int trackEnd(int row)const{int e=0;for(const auto& c:clips)if(c.route==row)e=std::max(e,endOf(c));return e;}
+    int end()const{if(manual)return songLength;int e=0;for(const auto& c:clips)e=std::max(e,endOf(c));return e;}
     int loopLast()const{return loopEnd?std::min(end(),loopEnd):end();}
     int loopFirst()const{return std::clamp(loopStart,0,std::max(0,loopLast()-1));}
     bool compatible(int id,int row)const{return valid(id)&&row>=0&&row<Tracks&&(patterns[id].source!=0)==tracks[row].audio;}
@@ -86,20 +120,20 @@ struct Studio {
     }
     bool valid(int i)const{return i>=0&&i<int(patterns.size());}
     int clipAt(int route,int start,int width=Bar)const{
-        for(size_t i=0;i<clips.size();++i){auto c=clips[i];if(c.route==route&&c.start<start+width&&endOf(c)>start)return int(i);}
+        for(size_t i=0;i<clips.size();++i){const auto& c=clips[i];if(c.route==route&&c.start<start+width&&endOf(c)>start)return int(i);}
         return -1;
     }
     bool place(int id,int route,int start,int repeats=1){
         if(!valid(id)||route<0||route>=Tracks||clips.size()>=MaxClips||start<0||start>=MaxBars*Bar)return false;
         const auto& p=patterns[id];if(repeats<1||repeats>128||int64_t(p.length)*repeats>MaxBars*Bar-start)return false;
-        for(auto c:clips){if(c.route==route&&c.start<start+p.length*repeats&&endOf(c)>start)return false;}
+        for(const auto& c:clips){if(c.route==route&&c.start<start+p.length*repeats&&endOf(c)>start)return false;}
         clips.push_back({id,start,route,repeats});return true;
     }
     bool canResize(int id,int length)const{if(!valid(id)||length<1||length>MaxBars*Bar)return false;
-        for(auto c:clips)if(c.pattern==id){int64_t end=int64_t(c.start)+int64_t(length)*c.repeats;if(end>MaxBars*Bar)return false;
-            for(auto o:clips)if(o.route==c.route&&o.start!=c.start){int64_t other=int64_t(o.start)+int64_t(o.pattern==id?length:patterns[o.pattern].length)*o.repeats;if(c.start<other&&o.start<end)return false;}}
+        for(const auto& c:clips)if(c.pattern==id){int64_t end=int64_t(c.start)+(c.span?c.span:int64_t(length)*c.repeats);if(end>MaxBars*Bar)return false;
+            for(const auto& o:clips)if(o.route==c.route&&o.start!=c.start){int64_t other=int64_t(o.start)+(o.pattern==id&&!o.span?int64_t(length)*o.repeats:duration(o));if(c.start<other&&o.start<end)return false;}}
         return true;}
-    bool resizePattern(int id,int length){if(!canResize(id,length))return false;patterns[id].resize(length);return true;}
+    bool resizePattern(int id,int length){if(!canResize(id,length))return false;patterns[id].resize(length);for(auto& c:clips)if(c.pattern==id)c.offset%=length;return true;}
     bool erase(int route,int start,int width=Bar){int i=clipAt(route,start,width);if(i<0)return false;clips.erase(clips.begin()+i);return true;}
     // Route names are saved with the song, independent of host enumeration.
     std::string routeName(int route)const{if(route>=32&&route<40)return "Audio "+std::to_string(route-31);if(route<0||route>=32)return "?";return instruments[route].empty()?std::string(route/16?"B":"A")+":"+std::to_string(route%16+1):instruments[route];}
@@ -110,7 +144,7 @@ inline uint32_t chanceHash(int absolute,int pitch,int id) {
 }
 inline bool plays(const StudioPattern& p,const StudioNote& n,int base,int id){return !p.mute&&int(chanceHash(base+n.start,n.pitch,id)%100)<p.chance;}
 inline std::vector<uint8_t> studioState(const Studio& s,int selection){
-    std::vector<uint8_t> out{'J','F','S','A'};
+    std::vector<uint8_t> out{'J','F','S','B'};
     auto put=[&](int v){for(int i=0;i<4;++i)out.push_back(uint8_t(uint32_t(v)>>(8*i)));};
     auto str=[&](const std::string& v,size_t limit=64){int len=int(std::min(v.size(),limit));put(len);out.insert(out.end(),v.begin(),v.begin()+len);};
     put(selection);put(int(s.patterns.size()));put(int(s.clips.size()));str(s.title);for(auto& x:s.instruments)str(x);
@@ -119,11 +153,11 @@ inline std::vector<uint8_t> studioState(const Studio& s,int selection){
         for(int i=0;i<32;++i)put(p.pitch[i]);
         put(int(p.notes.size()));for(auto n:p.notes)for(int v:{n.start,n.len,n.pitch,n.vel})put(v);
     }
-    for(auto c:s.clips){put(c.pattern);put(c.start);put(c.route);put(c.repeats);}for(auto& t:s.tracks){put(t.midi);put(t.audio);put(t.mute);put(t.solo);str(t.name);}put(s.manual);put(s.loop);put(s.songLength);put(s.loopStart);put(s.loopEnd);return out;
+    for(auto c:s.clips){put(c.pattern+1);put(c.start);put(c.route);put(c.repeats);put(c.span);put(c.offset);put(c.cycle);put(c.gain);put(c.pan);str(c.sample,512);}for(auto& t:s.tracks){put(t.midi);put(t.audio);put(t.mute);put(t.solo);str(t.name);}put(s.manual);put(s.loop);put(s.songLength);put(s.loopStart);put(s.loopEnd);return out;
 }
 inline bool readStudio(Studio& dest,int& selection,const uint8_t* d,size_t n){
-    if(n<20||d[0]!='J'||d[1]!='F'||d[2]!='S'||(d[3]!='8'&&d[3]!='9'&&d[3]!='A'))return false;
-    bool old=d[3]=='8',fresh=d[3]=='A';size_t i=4;bool ok=true;
+    if(n<20||d[0]!='J'||d[1]!='F'||d[2]!='S'||(d[3]!='8'&&d[3]!='9'&&d[3]!='A'&&d[3]!='B'))return false;
+    bool old=d[3]=='8',fresh=d[3]=='A'||d[3]=='B',linear=d[3]=='B';size_t i=4;bool ok=true;
     auto get=[&](){if(i+4>n){ok=false;return -1;}uint32_t v=0;for(int k=0;k<4;++k)v|=uint32_t(d[i++])<<(8*k);if(v>uint32_t(std::numeric_limits<int>::max())){ok=false;return -1;}return int(v);};
     auto str=[&](int limit=64){int len=get();if(len<0||len>limit||i+size_t(len)>n){ok=false;return std::string{};}std::string v(reinterpret_cast<const char*>(d+i),len);i+=len;return v;};
     int a=get(),np=get(),nc=get();
@@ -138,9 +172,19 @@ inline bool readStudio(Studio& dest,int& selection,const uint8_t* d,size_t n){
         for(int j=0;j<nn;++j){StudioNote t{get(),get(),get(),get()};if(t.start<0||t.start>=p.length||t.len<1||t.len>p.length-t.start||t.pitch<0||t.pitch>127||t.vel<1||t.vel>127)return false;p.notes.push_back(t);}
         p.sort();s.patterns.push_back(std::move(p));
     }
-    for(int k=0;k<nc;++k){int id=get(),start=get(),route=get(),repeats=old?1:get();if(!s.valid(id)||start<0||start>=MaxBars*Bar||route<0||route>=Tracks||repeats<1||repeats>128||int64_t(s.patterns[id].length)*repeats>MaxBars*Bar-start)return false;s.clips.push_back({id,start,route,repeats});}
+    for(int k=0;k<nc;++k){
+        int id=get(),start=get(),route=get(),repeats=old?1:get();if(linear)--id;
+        if((!s.valid(id)&&!(linear&&id==-1))||start<0||start>=MaxBars*Bar||route<0||route>=Tracks||repeats<1||repeats>128)return false;
+        StudioClip c(id,start,route,repeats);
+        if(linear){c.span=get();c.offset=get();c.cycle=get();c.gain=get();c.pan=get();c.sample=str(512);}
+        if(c.span<0||c.span>MaxBars*Bar||c.offset<0||c.cycle<0||c.gain<0||c.gain>100||c.pan<0||c.pan>100)return false;
+        if(c.audio()&&(c.cycle<1||c.cycle>MaxBars*Bar||c.sample.empty()||!c.span))return false;
+        if(c.offset>=(c.audio()?c.cycle:s.patterns[id].length)||!s.fits(c))return false;
+        s.clips.push_back(std::move(c));
+    }
     if(fresh){for(auto& t:s.tracks){t.midi=get();int au=get(),mu=get(),so=get();if(t.midi<0||t.midi>=32||au<0||au>1||mu<0||mu>1||so<0||so>1)return false;t.audio=au;t.mute=mu;t.solo=so;t.name=str();}int man=get(),lo=get();s.songLength=get();s.loopStart=get();s.loopEnd=get();if(man<0||man>1||lo<0||lo>1||s.songLength<1||s.songLength>MaxBars*Bar||s.loopStart<0||s.loopStart>MaxBars*Bar||s.loopEnd<0||s.loopEnd>MaxBars*Bar)return false;s.manual=man;s.loop=lo;}
     if(!ok||i!=n||!s.valid(a))return false;
+
     dest=std::move(s);selection=a;return true;
 }
 class SongClock {
@@ -179,14 +223,14 @@ class StudioPlayer{
     template<class Emit> void off(size_t i,Emit emit){auto m=voices_[i].msg;m.status=(m.status&15)|0x80;m.data2=0;emit(m);voices_[i]=voices_[--active_];}
     template<class Emit> void release(Emit emit){while(active_)off(active_-1,emit);}
     template<class Emit> void expired(double time,Emit emit){for(size_t i=0;i<active_;)if(voices_[i].end<=time+1e-8)off(i,emit);else ++i;}
-    void collect(const StudioPattern& p,int id,int base,double a,double b,int transpose,int route){
+    void collect(const StudioPattern& p,int id,int base,double a,double b,int transpose,int route,int limit=1000000000){
         auto it=std::lower_bound(p.notes.begin(),p.notes.end(),a-base-p.unit()/2-1e-8,[](const auto& n,double t){return n.start<t;});
         for(;it!=p.notes.end()&&base+it->start<b-1e-8;++it){
             if(count_==events_.size())break;
             if(!plays(p,*it,base,id))continue;
             int delay=(it->start/p.unit())%2?p.unit()*p.swing/100:0;
             double on=base+it->start+delay;if(on<a-1e-8||on>=b-1e-8||on>=base+p.length)continue;
-            events_[count_++]={on,double(base+std::min(p.length,it->start+delay+it->len)),{uint8_t(route/16),uint8_t(0x90|(route%16)),uint8_t(std::clamp(it->pitch+transpose,0,127)),uint8_t(it->vel)}};
+            events_[count_++]={on,double(std::min(limit,base+std::min(p.length,it->start+delay+it->len))),{uint8_t(route/16),uint8_t(0x90|(route%16)),uint8_t(std::clamp(it->pitch+transpose,0,127)),uint8_t(it->vel)}};
         }
     }
 public:
@@ -195,7 +239,7 @@ public:
         clock_.process(block,[&](double from,double to){
             double a=from*Ticks,b=to*Ticks;count_=0;
             if(song){
-                for(auto c:s.clips){const auto& p=s.patterns[c.pattern];if(p.source||s.tracks[c.route].audio||!s.audible(c.route)||c.start>=b||s.endOf(c)<=a)continue;for(int base=c.start+std::max(0,int((a-c.start)/p.length))*p.length;base<b&&base<s.endOf(c);base+=p.length)collect(p,c.pattern,base,a,b,transpose,s.tracks[c.route].midi);}
+                for(const auto& c:s.clips){if(c.audio())continue;const auto& p=s.patterns[c.pattern];if(p.source||s.tracks[c.route].audio||!s.audible(c.route)||c.start>=b||s.endOf(c)<=a)continue;int origin=c.start-c.offset;for(int base=origin+std::max(0,int((a-origin)/p.length))*p.length;base<b&&base<s.endOf(c);base+=p.length)collect(p,c.pattern,base,std::max(a,double(c.start)),std::min(b,double(s.endOf(c))),transpose,s.tracks[c.route].midi,s.endOf(c));}
             }else if(s.valid(selection)){
                 const auto& p=s.patterns[selection];
                 // Clamp transport positions to an integer range used by the project.

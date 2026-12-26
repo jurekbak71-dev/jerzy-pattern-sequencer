@@ -82,7 +82,17 @@ public:
                 }
             };
             auto cycles=[&](const StudioPattern& p,int id,int start,int end){if(start>=b||end<=a||!p.source)return;for(int base=start+std::max(0,int((a-start)/p.length))*p.length;base<b&&base<end;base+=p.length)run(p,id,base);};
-            if(song){for(auto c:s.clips){const auto& p=s.patterns[c.pattern];if(s.tracks[c.route].audio&&s.audible(c.route))cycles(p,c.pattern,c.start,s.endOf(c));}}
+            if(song){for(const auto& c:s.clips){
+                if(!s.tracks[c.route].audio||!s.audible(c.route)||c.start>=b||s.endOf(c)<=a)continue;
+                if(c.audio()){
+                    int file=findWav(bank,c.sample);if(file<0)continue;const auto& w=bank[file];
+                    float gl=c.gain*.01f*std::min(1.f,(100-c.pan)/50.f),gr=c.gain*.01f*std::min(1.f,c.pan/50.f);
+                    for(int i=0;i<count;++i){double tick=a+i*tickStep-c.start;if(tick<0||tick>=s.duration(c))continue;
+                        double source=std::fmod(tick+c.offset,c.cycle);
+                        // Fixed arrangement duration; WAV is not time-stretched.
+                        mix(w,source*w.rate/(tickStep*sr),gl,gr,l,r,cursor+i);}
+                }else{const auto& p=s.patterns[c.pattern];cycles(p,c.pattern,c.start-c.offset,s.endOf(c));}
+            }}
             else if(s.valid(selection)&&a<1e9){const auto& p=s.patterns[selection];cycles(p,selection,0,1000000000);}
             std::sort(triggers.begin(),triggers.begin()+used,[](auto x,auto y){return x.at<y.at;});
             size_t j=0;for(int i=0;i<count;++i){

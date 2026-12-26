@@ -13,7 +13,7 @@ enum P {
  SongManual,SongLengthFine,SongLengthRead,SongLenDown,SongLenUp,SongLoop,LoopStartFine,LoopEndFine,LoopStartRead,LoopEndRead,LoopStartDown,LoopStartUp,LoopEndDown,LoopEndUp,SongStatus,
  TrackFocus,TrackAudio,TrackMidi,TrackMute,TrackSolo,TrackAlias,AppendClip,
  BrowserEntry,BrowserOpen,BrowserUp,BrowserLoad,BrowserPreview,BrowserDir,BrowserStatus,BrowserPage,BrowserPrev,BrowserNext,BrowserRoot,
- TrackSelectBase,StepVelBase=TrackSelectBase+8,ExtraAdjustBase=StepVelBase+32,ParamCount=ExtraAdjustBase+16
+ TrackSelectBase,StepVelBase=TrackSelectBase+8,ExtraAdjustBase=StepVelBase+32,SongZoom=ExtraAdjustBase+16,ClipTool,BrowserUse,DeleteClip,DuplicateClip,MoveBack,MoveForward,TrimLeft,TrimRight,ExtendRight,SplitClip,ClipInfo,SongWav,CursorInfo,ZoomMinus,ZoomPlus,SongHit2,SongVisual=SongHit2+64,SongLED2=SongVisual+128,ParamCount=SongLED2+8
 };
 constexpr int AdjustTargets[]={StepSelect,StepPort,StepChannel,StepLength,StepVel,StepSwing,StepChance,FocusStep,FocusPitch,PianoSelect,PianoPort,PianoChannel,PianoBars,PianoVel,Grid,Duration,Octave,SongSelect,SongPort,SongGroup,Transpose,LivePort,LiveChannel,PadBase,NameRoute,NameAlias,ExportSelect,ExportBars,SongGrid,Repeats,Source,SampleFile,Gain,Pan,TrimStart,TrimEnd,FocusVel};
 constexpr int ExtraAdjustTargets[]={DefaultVel,SongLengthFine,LoopStartFine,LoopEndFine,TrackFocus,TrackMidi,TrackAlias,BrowserEntry};
