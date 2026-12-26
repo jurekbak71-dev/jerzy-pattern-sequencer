@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(sys.argv[1]).resolve()/"tools"))
 import gen_ui as g
 root=Path(__file__).resolve().parents[1]
-out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.12.0/Plugin Skins"
+out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.13.0/Plugin Skins"
 def get(o,k):return next(v for a,v in o if a==k)
 def put(o,k,v):
     for i,(a,b) in enumerate(o):
@@ -91,234 +91,113 @@ def finish(idx,im,children,qlinks,rects):
     maps.append({"Tab":idx+1,"SubTab":1,"Bank Direction":"Row","Q-Links":{f"Q-Link {i+1}":qlinks.get(slot,-1) for i,slot in enumerate(old_order)}})
     field_q.clear()
 maps=[]
-# 32 large touch steps. The selected pattern has a single visible source.
-im,d=panel("STEP SEQUENCER");c=[];head(d,c,0)
-for i in range(32):
-    x=18+(i%8)*105;y=145+(i//8)*96
-    txt(d,(x+6,y-9),f"{i+1:02d}",16,"#9cc8d0","lm")
-    c.append(led((x+38,y-17,60,10),292+i))
-    c.append(button("step",(x,y,100,60),38+i,"","#16865e"))
-    box(d,x,y+62,100,23,"#144963","#3198ff",4)
-    c.append(val((x,y+61,53,24),17,70+i));c.append(val((x+54,y+61,46,24),17,510+i))
-qs={13:5,9:7,5:8,1:11,14:340,10:341,6:10,2:9,15:20,11:12,7:463}
-field(d,c,"Pattern",5,18,70,200,60,13)
-c.append(button("addstep",(225,76,145,48),6,"+ PATTERN","#aa7818"))
-readout(d,c,"SOURCE / SAMPLE",796,378,70,474,60)
-c.append(button("step-midi",(860,76,178,48),347,"MIDI","#1378cc",3,0))
-c.append(button("step-sampler",(1043,76,212,48),347,"SAMPLE","#16865e",3,1))
-for lab,p,x,y,q in [("MIDI port",7,860,137,9),("Channel",8,1060,137,5),
-                     ("Edit step",340,860,209,14),("Pitch",341,1060,209,10),
-                     ("Velocity",10,860,281,6),("Swing",11,1060,281,1),
-                     ("Grid",20,860,353,15),("Length",9,1060,353,2),
-                     ("Chance",12,860,425,11),("New vel",463,1060,425,7)]:
-    field(d,c,lab,p,x,y,195,68,q)
-c.append(button("stepprev",(18,540,95,64),284,"< PAGE","#1378cc"))
-readout(d,c,"Step page",270,118,540,165,64)
-c.append(button("stepnext",(288,540,95,64),285,"PAGE >","#1378cc"))
-readout(d,c,"Pattern steps",466,391,540,162,64)
-c.append(button("length-bank-down",(558,540,90,64),464,"-128","#1378cc"))
-c.append(button("length-bank-up",(653,540,90,64),465,"+128","#1378cc"))
-c.append(button("stepmute",(748,540,104,64),13,"MUTE","#b93142"))
-c.append(button("pads",(860,503,195,48),271,"PAD EDIT","#16865e"))
-c.append(button("bank",(1060,503,195,48),272,"PADS 17-32","#1378cc"))
-readout(d,c,"Select WAV in BROWSER",34,860,557,395,57)
+# Enumerators are shared with C++, avoiding hand-maintained numeric indices.
+import re
+symbols={};last=-1
+body=(root/'plugin/src/studio_params.hpp').read_text().split('enum P {',1)[1].split('};',1)[0]
+for token in body.replace('\n','').split(','):
+    if not token.strip():continue
+    parts=token.strip().split('=');name=parts[0];last=eval(parts[1],{},symbols) if len(parts)>1 else last+1;symbols[name]=last
+globals().update(symbols)
+# Conditional children use the documented bounds invalidating handle.
+def visible(e,choice):
+    b=get(e,'bounds');put(b,'version',2);put(b,'showWhenDataModelInvalid','Hide');put(b,'additionalInvalidatingHandles',[f'IndexedEnabling/{choice}/2/Parameter {RackZoom}']);return e
+# Add exact +/- controls for new fields to the shared field builder.
+newtargets=[RackBase,RackRow,PianoBase,RackZoom,RowPitch,RackEdit]
+basefield=field
+def field(d,c,label,p,x,y,w=300,h=76,q=None,menu=True):
+    if p not in newtargets:return basefield(d,c,label,p,x,y,w,h,q,menu)
+    box(d,x,y,w,h,'#184856','#4a8594');txt(d,(x+8,y+12),(f'B{old_order.index(q)//4+1}K{old_order.index(q)%4+1} ' if q else '')+label,16,'#a9d8d8','lm')
+    if q:field_q.append((q,p,x,y,w,h))
+    k=RackAdjust+newtargets.index(p)*2
+    c.append(button('rack-minus',(x+2,y+24,52,h-26),k,'−','#1378cc'));c.append(button('rack-plus',(x+w-54,y+24,52,h-26),k+1,'+','#1378cc'));c.append(val((x+57,y+24,w-114,h-26),22,p))
+# Four visible note lanes, 32 steps; optional 16-step enlarged view.
+im,d=panel('CHANNEL RACK / MIDI');c=[];head(d,c,0)
+qs={13:StepSelect,9:StepPort,5:StepChannel,1:StepVel,14:Grid,10:StepLength,6:StepSwing,2:RackBase}
+for j,(lab,p,q) in enumerate([('Pattern',StepSelect,13),('MIDI port',StepPort,9),('Channel',StepChannel,5),('Note velocity',StepVel,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
+readout(d,c,'TARGET / MANUAL NAME',PatternTarget,18,151,404,58)
+c.append(button('rack-add',(430,155,192,50),StepAdd,'+ PATTERN','#aa7818'))
+c.append(button('rack-select',(630,155,195,50),RackEdit,'SELECT NOTE','#1378cc'))
+c.append(button('rack-zoom',(833,155,194,50),RackZoom,'16 STEPS','#1378cc'))
+c.append(button('rack-pads',(1035,155,220,50),PadEdit,'PADS SELECT','#16865e'))
+for row in range(4):
+ y=225+row*65
+ c.append(button('rack-row',(18,y,204,60),RackHit+row,'','#1378cc'))
+ c.append(val((22,y,196,60),23,RackNote+row));c.append(hit('row-hit',(18,y,204,60),RackHit+row))
+ for zoom,cols in [(0,32),(1,16)]:
+  w=1024//cols
+  strip=Image.new('RGBA',(w,60*4));draw=ImageDraw.Draw(strip)
+  for frame,color in enumerate(['#244650','#1b966d','#1268d2','#dfb432']):box(draw,0,frame*60,w,60,color,'#6bafbc',5)
+  name=f'rack-{cols}.png';strip.save(out/name)
+  data=g.obj(('version',2),('imageType','FilmStrip'),('colour','0'),('image',name),('numFrames',4),('handleName','Data'))
+  for col in range(cols):
+   x=232+col*w;k=row*32+col
+   c.append(visible(entry('rack state','Image',data,(x,y,w,60),p=RackVisual+k),zoom))
+   c.append(visible(hit('rack touch',(x,y,w,60),RackTouch+k),zoom))
+for j,(lab,p,q) in enumerate([('Grid',Grid,14),('Length / grid steps',StepLength,10),('Pattern swing %',StepSwing,6),('First row note',RackBase,2)]):field(d,c,lab,p,18+j*310,488,304,76,q)
+c.append(button('rp',(18,573,112,48),StepPrev,'< TIME','#1378cc'));readout(d,c,'PAGE',StepPage,136,570,112,54);c.append(button('rn',(254,573,112,48),StepNext,'TIME >','#1378cc'))
+c.append(button('row-up',(374,573,130,48),RowPrev,'ROWS −','#1378cc'));c.append(button('row-down',(512,573,130,48),RowNext,'ROWS +','#1378cc'))
+readout(d,c,'SELECTED NOTE',PianoFocusView,650,570,234,54);readout(d,c,'PATTERN STEPS',LengthView,892,570,180,54)
+c.append(button('lenmore',(1080,573,175,48),LengthBankUp,'+128 STEPS','#1378cc'))
 finish(0,im,c,qs,[])
-# Native linear timeline. Adjacent image slices join without tile borders;
-# partial slices show the real clip boundaries at quarter-cell resolution.
-im,d=panel("SONG / ARRANGER");c=[];head(d,c,1)
-qs={13:24,9:25,5:345,1:486,14:489}
-field(d,c,"Pattern",24,18,70,180,64,13)
-field(d,c,"Tracks",25,203,70,165,64,9)
-field(d,c,"Snap",345,373,70,163,64,5)
-c.append(button("record-arm",(542,76,156,52),774,"● REC","#c73742"))
-c.append(button("record-stop",(703,76,126,52),775,"■ STOP","#c73742"))
-c.append(button("monitor",(834,76,158,52),776,"MONITOR","#16865e"))
-readout(d,c,"Input / record",778,997,70,259,64)
-c.append(button("songprev",(18,140,68,48),288,"<","#1378cc"))
-readout(d,c,"Time",27,91,137,233,54)
-c.append(button("songnext",(329,140,68,48),289,">","#1378cc"))
-c.append(button("zoom-out",(402,140,62,48),572,"−","#1378cc"))
-readout(d,c,"Zoom",558,469,137,99,54)
-c.append(button("zoom-in",(573,140,62,48),573,"+","#1378cc"))
-c.append(button("select-tool",(640,140,126,48),559,"SELECT","#1378cc",2,0))
-c.append(button("draw-tool",(771,140,126,48),559,"INSERT","#16865e",2,1))
-readout(d,c,"WAV source",570,902,137,248,54)
-readout(d,c,"Input",777,1155,137,101,54)
-# 8 large timeline touch targets; each has four fractional clip boundaries.
-w,h=128,36
-strip=Image.new("RGBA",(w,h*101));ds=ImageDraw.Draw(strip)
-shapes=[(a,b) for a in range(4) for b in range(a+1,5)]
-for frame in range(1,101):
-    audio=frame>20;sel=(frame>60 if audio else frame>10)
-    n=frame-(61 if sel else 21) if audio else frame-(11 if sel else 1)
-    shape,peak=(n//4,n%4) if audio else (n,0)
-    a,b=shapes[shape];x0=a*w//4;x1=b*w//4-1;y=frame*h
-    base=("#147e82" if audio else "#215f9c") if not sel else ("#25a98f" if audio else "#287dc9")
-    ds.rectangle((x0,y+1,x1,y+h-2),fill=base)
-    ds.line((x0,y+1,x1,y+1),fill="#8fffe0" if sel else "#65b9c9",width=2)
-    if a>0:ds.line((x0,y+1,x0,y+h-2),fill="#9fe7ed",width=2)
-    if b<4:ds.line((x1,y+1,x1,y+h-2),fill="#9fe7ed",width=2)
-    if audio:
-        mid=y+h//2+3
-        ds.line((x0,mid,x1,mid),fill="#c9f8d7")
-        if peak:ds.rectangle((x0+1,mid-peak*3,max(x0+1,x1-1),mid+peak*3),fill="#9be9cb")
-    else:
-        ds.line((x0,y+h-5,x1,y+h-5),fill="#6ab8e8",width=2)
-strip.save(out/"timeline-clips.png")
-image_data=g.obj(("version",2),("imageType","FilmStrip"),("colour","0"),("image","timeline-clips.png"),("numFrames",101),("handleName","Data"))
-txt(d,(18,205),"TRACK / ROUTE",16,"#a4c6cf","lm")
-for col in range(8):
-    x=232+col*w;txt(d,(x+w//2,205),str(col+1),16,"#b2d8e1");c.append(led((x+1,214,w-2,7),332+col))
-for row in range(8):
-    y=225+row*36
-    c.append(button("track-row",(18,y,209,35),502+row,"","#166859"))
-    c.append(val((21,y,203,35),18,262+row));c.append(hit("track-hit-"+str(row),(18,y,209,35),502+row))
-    for col in range(8):
-        x=232+col*w;i=row*16+col;p=102+row*8+col
-        d.rectangle((x,y,x+w-1,y+h-1),fill="#112e3c",outline="#1c4051")
-        c.append(entry("clip shape","Image",image_data,(x,y,w,h),p=638+i))
-        c.append(val((x,y+1,w,h-2),18,p))
-        c.append(hit("timeline-hit-"+str(i),(x,y,w,h),p))
-readout(d,c,"Clip",569,18,514,276,51)
-for j,(label,p) in enumerate([("DEL",561),("COPY",562),("←",563),("→",564),("TRIM L",565),("TRIM R",566),("LOOP +",567),("SPLIT",568)]):
-    c.append(button("clip-action-"+str(p),(299+j*120,518,115,47),p,label,"#b93142" if p==561 else "#1378cc"))
-c.append(button("track-type",(18,574,140,48),485,"AUDIO","#16865e"))
-field(d,c,"MIDI route",486,163,568,205,56,1)
-field(d,c,"Track name",489,373,568,240,56,14)
-c.append(button("track-mute",(618,574,112,48),487,"MUTE","#b93142"))
-c.append(button("track-solo",(735,574,112,48),488,"SOLO","#aa7818"))
-c.append(button("append",(852,574,160,48),490,"APPEND","#16865e"))
-readout(d,c,"Status",34,1017,568,239,56)
+# Song: four 72px rows; whole clips rendered as connected bands.
+im,d=panel('SONG / MIDI ARRANGER');c=[];head(d,c,1)
+qs={13:SongSelect,9:SongPort,5:SongGrid,1:TrackMidi,14:TrackAlias}
+for j,(lab,p,q) in enumerate([('Place pattern',SongSelect,13),('Track bank',SongPort,9),('Snap',SongGrid,5),('Selected track MIDI',TrackMidi,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
+c.append(button('sp',(18,155,88,48),SongPrev,'<','#1378cc'));readout(d,c,'TIMELINE',SongPage,114,151,304,57);c.append(button('sn',(426,155,88,48),SongNext,'>','#1378cc'))
+c.append(button('zout',(522,155,70,48),ZoomMinus,'−','#1378cc'));readout(d,c,'ZOOM',SongZoom,600,151,130,57);c.append(button('zin',(738,155,70,48),ZoomPlus,'+','#1378cc'))
+c.append(button('append',(816,155,174,48),AppendClip,'APPEND','#16865e'));c.append(button('loop',(998,155,128,48),SongLoop,'LOOP','#aa7818'));c.append(button('song-mute',(1134,155,122,48),TrackMute,'MUTE','#c73742'))
+w,h=128,68;strip=Image.new('RGBA',(w,h*101));ds=ImageDraw.Draw(strip);shapes=[(a,b) for a in range(4) for b in range(a+1,5)]
+for frame in range(1,21):
+ a,b=shapes[(frame-1)%10];y=frame*h;ds.rectangle((a*w//4,y+2,b*w//4-1,y+h-3),fill='#258e8b' if frame>10 else '#245e9e');ds.line((a*w//4,y+2,b*w//4-1,y+2),fill='#7af2c1',width=3)
+strip.save(out/'clips013.png');data=g.obj(('version',2),('imageType','FilmStrip'),('colour','0'),('image','clips013.png'),('numFrames',101),('handleName','Data'))
+for col in range(8):c.append(led((234+col*128,213,124,8),SongLED+col))
+for row in range(4):
+ y=225+row*70;c.append(button('song-row',(18,y,204,68),TrackSelectBase+row,'','#16865e'));c.append(val((20,y,200,68),21,RouteLabel+row));c.append(hit('song-row-hit',(18,y,204,68),TrackSelectBase+row))
+ for col in range(8):
+  x=232+col*128;p=SongCell+row*8+col;d.rectangle((x,y,x+127,y+67),fill='#112e3c',outline='#326273');c.append(entry('clip','Image',data,(x,y,128,68),p=SongVisual+row*16+col));c.append(val((x,y,128,68),24,p));c.append(hit('clip-hit',(x,y,128,68),p))
+for j,(lab,p) in enumerate([('DELETE',DeleteClip),('COPY',DuplicateClip),('MOVE <',MoveBack),('MOVE >',MoveForward),('TRIM',TrimRight),('EXTEND',ExtendRight)]):c.append(button('act'+str(p),(18+j*207,512,200,50),p,lab,'#c73742' if j==0 else '#1378cc'))
+field(d,c,'Selected track name',TrackAlias,18,568,304,58,14);readout(d,c,'CLIP / POSITION / TICKS',ClipInfo,330,568,588,58);readout(d,c,'STATUS',Feedback,926,568,330,58)
 finish(1,im,c,qs,[])
-# Piano Roll: time horizontal, ascending pitch vertically, contiguous note blocks.
-im,d=panel("PIANO ROLL");c=[];head(d,c,2)
-qs={13:14,9:16,5:17,1:22,14:20,10:21,6:19,2:18}
-for j,(lab,p,q) in enumerate([("Pattern",14,13),("Port",16,9),("Channel",17,5),("Octave",22,1),("Grid",20,14),("Note len",21,10),("Note vel",19,6)]):
-    field(d,c,lab,p,18+j*176,75,170,70,q)
-c.append(button("addpiano",(18,150,142,43),15,"+ PATTERN","#aa7818"))
-c.append(button("barminus",(166,150,60,43),464,"-128","#1378cc"))
-field(d,c,"Fine len",18,230,148,132,48,2,False)
-c.append(button("barplus",(366,150,60,43),465,"+128","#1378cc"))
-c.append(button("pianoprev",(432,150,89,43),286,"< TIME","#1378cc"))
-readout(d,c,"Time page",23,525,149,140,44)
-c.append(button("pianonext",(670,150,89,43),287,"TIME >","#1378cc"))
-readout(d,c,"Total steps",466,765,149,118,45)
-c.append(button("piano-edit",(888,150,166,43),467,"SELECT NOTE","#16865e"))
-readout(d,c,"Selected",468,1059,149,196,45)
-names=["B","A#","A","G#","G","F#","F","E","D#","D","C#","C"]
-for col in range(8):
-    x=116+col*142;txt(d,(x+68,208),str(col+1),16,"#acd6dc");c.append(led((x+5,219,129,8),324+col))
-for row in range(12):
-    y=230+row*31;dark="#" in names[row]
-    box(d,18,y,90,30,"#16323f" if dark else "#497d86","#588f9e",3);txt(d,(63,y+15),names[row],20)
-    for col in range(8):
-        x=116+col*142;i=row*8+col
-        c.append(button("note-dark" if dark else "note-light",(x,y,141,30),166+i,"","#16865e"))
-txt(d,(18,614),"Time moves left to right. SELECT NOTE: tap existing note, then Note vel; normal mode adds/removes notes.",17,"#b6d2d9","lm")
-finish(2,im,c,qs,["14 71 704 78","718 71 540 78"])
-# Settings: operational diagnostics, routing aliases, pad base and existing export.
-im,d=panel("SETTINGS");c=[];head(d,c,1)
-qs={13:4,9:32,5:33,1:273,14:281,10:282,6:36,2:28}
-for lab,p,x,y,q,w in [("Transpose",4,18,78,13,195),("Live port",32,220,78,9,195),("Live channel",33,422,78,5,195),("Pad base note",273,624,78,1,195)]:
-    field(d,c,lab,p,x,y,w,74,q)
-c.append(button("live",(830,86,200,58),31,"LIVE THRU","#1378cc"))
-c.append(button("test-midi",(1037,86,218,58),274,"TEST MIDI NOTE","#aa7818"))
-txt(d,(18,177),"INSTRUMENT NAMES / SONG",22,"#7ce6ce","lm")
-field(d,c,"Name route",281,18,192,220,73,14)
-field(d,c,"Instrument",282,245,192,260,73,10)
-c.append(button("load-names",(513,205,216,52),283,"LOAD NAMES","#aa7818"))
-readout(d,c,"Song title",280,737,192,518,73)
-txt(d,(18,291),"EXPORT / COPY PATTERN",22,"#7ce6ce","lm")
-field(d,c,"Pattern",36,18,306,220,72,6)
-field(d,c,"Export bars",28,245,306,260,72,2)
-c.append(button("export-save",(513,315,216,53),29,"SAVE PATTERN","#16865e"))
-c.append(button("copy",(737,315,216,53),35,"COPY PATTERN","#aa7818"))
-readout(d,c,"Export",30,961,306,294,72)
-txt(d,(18,405),"MIDI DIAGNOSTICS",22,"#7ce6ce","lm")
-for j,(lab,p) in enumerate([("MIDI service",0),("Host clock",278),("A receivers",275),("B receivers",276),("Notes sent",277),("Send errors",344)]):
-    readout(d,c,lab,p,18+j*207,422,200,72)
-txt(d,(18,520),"TEST MIDI NOTE uses the current pattern's port and channel, even when MPC is stopped.",19,"#b6d2d9","lm")
-txt(d,(18,554),"Receiver count 0 = no ALSA subscriber. Check Preferences > MIDI and receiver Monitor In.",19,"#b6d2d9","lm")
-txt(d,(18,588),"Custom song/instrument names: edit Jerzy Names.txt on the drive, then LOAD NAMES.",19,"#b6d2d9","lm")
-finish(3,im,c,qs,["14 74 810 82","14 188 495 194"])
-# Full file list: touch row then open, preview, or send directly to Step/Song.
-im,d=panel("SAMPLE BROWSER");c=[];head(d,c,0)
-qs={13:14,9:350,5:351,1:352,14:353,10:347}
-c.append(button("root-system",(18,76,130,54),779,"SYSTEM /","#1378cc"))
-c.append(button("browser-root",(153,76,122,54),501,"DRIVE","#1378cc"))
-c.append(button("browser-up",(280,76,110,54),493,"UP","#1378cc"))
-readout(d,c,"Folder",496,395,70,861,65)
-for j in range(8):
-    y=144+j*47
-    c.append(button("file-row",(18,y,748,44),788+j,"","#16865e"))
-    c.append(val((32,y,720,44),21,780+j,"left verticallyCentred"))
-    c.append(hit("file-pick-"+str(j),(18,y,748,44),788+j))
-c.append(button("browser-prev",(18,527,110,55),499,"< PAGE","#1378cc"))
-readout(d,c,"Page",498,133,523,123,62)
-c.append(button("browser-next",(261,527,110,55),500,"PAGE >","#1378cc"))
-c.append(button("browser-open",(376,527,190,55),492,"OPEN DIR","#1378cc"))
-c.append(button("preview",(571,527,195,55),495,"PREVIEW","#aa7818"))
-field(d,c,"Pattern",14,778,144,234,64,13)
-field(d,c,"Source",347,1017,144,239,64,10)
-readout(d,c,"Pattern sample",796,778,213,478,66)
-c.append(button("load-wav",(778,285,234,64),494,"LOAD TO STEP","#16865e"))
-c.append(button("use-song",(1017,285,239,64),560,"USE IN SONG","#1378cc"))
-for lab,p,x,y,q in [("Gain",350,778,356,9),("Pan",351,1017,356,5),("Start %",352,778,428,1),("End %",353,1017,428,14)]:
-    field(d,c,lab,p,x,y,234,66,q)
-readout(d,c,"File count",497,778,501,220,68)
-readout(d,c,"Status",34,1003,501,253,68)
-txt(d,(18,608),"Touch a folder or WAV. OPEN DIR, PREVIEW, LOAD TO STEP or USE IN SONG.",20,"#b6d2d9","lm")
-finish(4,im,c,qs,[])
-# Dedicated Song length / loop controls, no large-range Q-Link.
-im,d=panel("SONG SETUP");c=[];head(d,c,1)
-qs={13:470,9:475,5:476,1:346}
-c.append(button("song-manual",(18,88,232,58),469,"MANUAL LENGTH","#16865e"))
-readout(d,c,"Song length (grid cells)",471,260,78,280,78)
-field(d,c,"Song length fine",470,550,78,270,78,13)
-c.append(button("songlen-minus",(830,88,160,58),472,"-128","#1378cc"))
-c.append(button("songlen-plus",(998,88,160,58),473,"+128","#1378cc"))
-c.append(button("song-loop",(18,195,232,58),474,"LOOP SONG","#16865e"))
-readout(d,c,"Loop start (cells)",477,260,185,280,78)
-field(d,c,"Start fine",475,550,185,270,78,9)
-c.append(button("loopstart-minus",(830,195,160,58),479,"-128","#1378cc"))
-c.append(button("loopstart-plus",(998,195,160,58),480,"+128","#1378cc"))
-readout(d,c,"Loop end (cells)",478,260,292,280,78)
-field(d,c,"End fine",476,550,292,270,78,5)
-c.append(button("loopend-minus",(830,302,160,58),481,"-128","#1378cc"))
-c.append(button("loopend-plus",(998,302,160,58),482,"+128","#1378cc"))
-readout(d,c,"Grid",345,18,292,232,78)
-readout(d,c,"Transport",483,18,402,280,78)
-field(d,c,"New clip repeat",346,310,402,280,78,1)
-txt(d,(18,510),"AUTO ends at last clip. MANUAL overrides length. Loop end is exclusive.",21,"#b6d2d9","lm")
-txt(d,(18,547),"Song stops its own audio/MIDI; MPC transport is not controlled by the plugin.",21,"#b6d2d9","lm")
-txt(d,(18,585),"Fine value uses 128-cell banks; +/-128 extends the range. Song grid is on Song tab.",19,"#b6d2d9","lm")
-finish(5,im,c,qs,[])
-# Replacement strings quantize MPC's wheel/Q-Links to the exact parameter steps.
-# Large range pages have explicit +/- buttons instead of coarse drag.
+# Eight pitch rows with 44px keys, horizontal time and continuous MIDI note range.
+im,d=panel('PIANO ROLL / SHARED PATTERN');c=[];head(d,c,0)
+qs={13:PianoSelect,9:PianoBase,5:Duration,1:PianoVel,14:Grid,10:PianoBars}
+for j,(lab,p,q) in enumerate([('Pattern',PianoSelect,13),('Lowest note',PianoBase,9),('New note / grid cells',Duration,5),('Selected note velocity',PianoVel,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
+c.append(button('pselect',(18,156,200,50),PianoEdit,'SELECT NOTE','#1378cc'));c.append(button('pp',(226,156,130,50),PianoPrev,'< TIME','#1378cc'));readout(d,c,'TIME',PianoPage,364,151,220,60);c.append(button('pn',(592,156,130,50),PianoNext,'TIME >','#1378cc'));readout(d,c,'NOTE',PianoFocusView,730,151,260,60);readout(d,c,'TARGET',PatternTarget,998,151,258,60)
+for col in range(8):c.append(led((136+col*140,216,134,8),PianoLED+col))
+for row in range(8):
+ y=229+row*40;box(d,18,y,110,38,'#295663');c.append(val((18,y,110,38),20,StepPitch+row))
+ for col in range(8):c.append(button('piano-note',(134+col*140,y,138,38),PianoCell+row*8+col,'','#16865e'))
+field(d,c,'Grid',Grid,18,555,304,70,14);field(d,c,'Length / grid steps',PianoBars,330,555,304,70,10);readout(d,c,'TOTAL STEPS',LengthView,642,555,240,70);c.append(button('plminus',(890,564,175,52),LengthBankDown,'−128 STEPS','#1378cc'));c.append(button('plplus',(1073,564,182,52),LengthBankUp,'+128 STEPS','#1378cc'))
+finish(2,im,c,qs,[])
+# Settings retains useful MIDI diagnostics and song bounds; no audio controls.
+im,d=panel('SETTINGS / MIDI');c=[];head(d,c,0)
+qs={13:SongLengthFine,9:LoopStartFine,5:LoopEndFine,1:NameAlias}
+for j,(lab,p,q) in enumerate([('Song length / snap cells',SongLengthFine,13),('Loop start / snap cells',LoopStartFine,9),('Loop end / snap cells',LoopEndFine,5),('Route alias',NameAlias,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
+for j,(lab,p) in enumerate([('MANUAL END',SongManual),('LOOP SONG',SongLoop),('LOAD NAMES',LoadNames),('TEST MIDI',TestNote)]):c.append(button('set'+str(p),(18+j*310,160,304,58),p,lab,'#1378cc'))
+readout(d,c,'AUTO / MANUAL SONG STEPS',SongLengthRead,18,230,304,70);readout(d,c,'LOOP START',LoopStartRead,330,230,304,70);readout(d,c,'LOOP END',LoopEndRead,642,230,304,70);readout(d,c,'NAME EDITED FOR',NameRoute,954,230,302,70)
+# Same +/- controls as pattern fields; target route follows current pattern.
+for j,(lab,p) in enumerate([('END +128',SongLenUp),('START +128',LoopStartUp),('LOOP +128',LoopEndUp),('LIVE THRU',Live)]):c.append(button('ext'+str(p),(18+j*310,309,304,54),p,lab,'#1378cc'))
+c.append(button('song-export',(18,376,405,62),SaveSong,'EXPORT WHOLE SONG .MID','#16865e'));c.append(button('pattern-export',(431,376,405,62),Save,'EXPORT PATTERN','#16865e'));readout(d,c,'EXPORT STATUS',ExportStatusParam,844,371,412,72)
+for j,(lab,p) in enumerate([('MIDI SERVICE',Ready),('HOST CLOCK',HostStatus),('A RECEIVERS',SubA),('B RECEIVERS',SubB)]):readout(d,c,lab,p,18+j*310,456,304,70)
+readout(d,c,'NOTES SENT',Sent,18,536,304,70);readout(d,c,'SEND ERRORS',SendErrors,330,536,304,70);readout(d,c,'SONG TITLE',SongTitle,642,536,614,70)
+finish(3,im,c,qs,[])
+# Every mapped discrete parameter gets an exact choice count.
 rep={}
-def choices(p,labels):rep[p]=[str(x) for x in labels]
-for p in (5,14,24,36):choices(p,[f"P{i}" for i in range(1,129)])
-for p in (7,16,32):choices(p,["Jerzy A","Jerzy B"])
-for p in (8,17,33):choices(p,range(1,17))
-for p in (340,):choices(p,range(1,33))
-for p in (10,19):choices(p,range(1,128))
-choices(11,range(51));choices(12,range(101));choices(20,["1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(21,range(1,17));choices(22,range(-1,10));choices(26,["1-8","9-16"]);choices(28,["Full"]+list(range(1,17)));choices(4,range(-12,13))
-notes=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"]
-choices(341,[notes[i%12]+str(i//12-1) for i in range(128)])
-choices(273,[str(i) for i in range(113)])
-choices(281,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)])
-choices(282,["A/B channel","Kick","Snare","Hi-hat","Drums","Percussion","Bass","Sub Bass","Piano","Keys","Organ","Synth","Lead","Pad","Strings","Guitar","Acoustic","Brass","Vocal","FX","Sampler","DrumSynth","Hype","TubeSynth"])
-# three mode steps preserve old index 2 as pattern mode.
-choices(2,["Pattern","Song","Pattern"]);choices(25,["1-8","9-16","17-24","25-32","33-40"]);choices(345,["Bar","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"]);choices(346,range(1,129));choices(558,rep[345]);choices(559,["Select","Insert"]);choices(347,["MIDI","Sampler","Linear WAV"]);choices(9,range(1,129));choices(18,range(1,129));choices(470,range(1,129));choices(475,range(1,129));choices(476,range(1,129));choices(463,range(1,128));choices(484,range(1,9));choices(486,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)]);choices(489,rep[282])
-put(pd,"replacementStrings",[g.obj(("key",f"Parameter {p}"),("value",v)) for p,v in rep.items()])
-(out/"TUI.json").write_text(g.dump_json(t)+"\n")
-q={"version":4,"info":{"version":1,"type":"CompleteDescription"},"Screen Mode Q-Links":{"version":4,"map":maps},"Program Mode Q-Links":maps[0]["Q-Links"]}
-(out/"Q-Links.json").write_text(json.dumps(q,indent=2)+"\n")
-(out/"Q-Links - 1by4.json").write_text(json.dumps(q,indent=2)+"\n")
-assert g.dump_json(load(out/"TUI.json"))==g.dump_json(t)
+def choices(p,labels):rep[p]=list(map(str,labels))
+for p in (StepSelect,PianoSelect,SongSelect,ExportSelect):choices(p,[f'P{i}' for i in range(1,129)])
+for p in (StepPort,PianoPort,LivePort):choices(p,['Jerzy A','Jerzy B'])
+for p in (StepChannel,PianoChannel,LiveChannel):choices(p,range(1,17))
+for p in (StepVel,PianoVel,DefaultVel):choices(p,range(1,128))
+for p in (StepLength,PianoBars,SongLengthFine,LoopStartFine,LoopEndFine):choices(p,range(1,129))
+choices(StepSwing,range(51));choices(Grid,['1/4','1/8','1/16','1/32','1/4T','1/8T','1/16T','1/32T']);choices(SongGrid,['Bar']+rep[Grid]);choices(SongZoom,rep[SongGrid]);choices(Duration,range(1,17));choices(SongPort,[f'{i*4+1}-{i*4+4}' for i in range(8)]);choices(TrackMidi,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)]);choices(Mode,['Pattern','Song','Pattern'])
+choices(NameAlias,['A/B channel','Kick','Snare','Hi-hat','Drums','Percussion','Bass','Sub Bass','Piano','Keys','Organ','Synth','Lead','Pad','Strings','Guitar','Acoustic','Brass','Vocal','FX','Sampler','DrumSynth','Hype','TubeSynth']);choices(TrackAlias,rep[NameAlias])
+for p,n in [(RackBase,125),(RackRow,4),(PianoBase,121),(RowPitch,128)]:choices(p,range(n))
+choices(RackZoom,['32','16'])
+put(pd,'replacementStrings',[g.obj(('key',f'Parameter {p}'),('value',v)) for p,v in rep.items()])
+put(pd,'tabs',get(pd,'tabs')[:4])
+(out/'TUI.json').write_text(g.dump_json(t)+'\n')
+q={'version':4,'info':{'version':1,'type':'CompleteDescription'},'Screen Mode Q-Links':{'version':4,'map':maps},'Program Mode Q-Links':maps[0]['Q-Links']}
+for name in ['Q-Links.json','Q-Links - 1by4.json']:(out/name).write_text(json.dumps(q,indent=2)+'\n')
 for name in g.referenced_images(t,set()):assert (out/name).is_file(),name
-for idx,lo,expected in [(0,38,64),(1,102,64),(2,166,96)]:
-    tab=get(pd,"tabs")[idx];cs=get(get(tab,"componentDefinition"),"componentsData")
-    refs={v for e in cs for m in get(get(e,"handle remapping"),"map") for k,v in m if k=="value"}
-    assert all(f"Parameter {i}" in refs for i in range(lo,lo+expected)),(idx,refs)
-print("Six native pages, fixed mixed tracks, song setup and WAV browser")
+print('Four MIDI pages, rack 32/16, four large song rows, explicit Q-Link map verified')

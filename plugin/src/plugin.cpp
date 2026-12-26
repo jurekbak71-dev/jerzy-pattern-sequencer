@@ -4,6 +4,7 @@
 #include "studio.hpp"
 #include "studio_audio.hpp"
 #include "studio_record.hpp"
+#include "song_midi.hpp"
 #include "studio_params.hpp"
 #include "studio_export.hpp"
 #include <chrono>
@@ -23,7 +24,7 @@ class FLstoodio : public mpc::Plugin {
     StudioPlayer player_;
     SongClock songClock_; AudioPlayer audio_; SampleBank bank_; WavPreview preview_;
     SongRecorder recorder_; std::atomic<int> recordRequest_{-1};
-    std::atomic<bool> wavReload_{true}; std::atomic<double> bpm_{120};
+    std::atomic<bool> wavReload_{false}; std::atomic<double> bpm_{120};
     std::mutex mutex_;
     int selected_=0,pianoTick_=-1,pianoPitch_=-1,clipSelected_=-1,cursorTick_=0;
     std::string songWav_;
@@ -31,7 +32,7 @@ class FLstoodio : public mpc::Plugin {
     std::vector<std::filesystem::path> browseRoots_,browseEntries_;
     struct BrowseJob{int op=0,entry=0;};BrowseJob browseJob_;
     std::atomic<int> browseRequest_{0},songStatus_{0};
-    std::atomic<bool> browseInit_{true};
+    std::atomic<bool> browseInit_{false};
     int getPianoFocus(const StudioPattern& a)const{if(pianoTick_<0||pianoPitch_<0)return -1;return a.noteAt(pianoTick_,pianoPitch_,1);}
     int trackIndex()const{return std::clamp(songRoute(getInt(TrackFocus)-1),0,Tracks-1);}
     static int fine(int n){return (std::max(1,n)-1)%128+1;}
@@ -60,13 +61,14 @@ class FLstoodio : public mpc::Plugin {
     ExportJob exportJob_;
     std::thread worker_,exportWorker_;
     MidiQueue queue_;
+    Studio songExport_; bool exportSong_=false; double exportBpm_=120;
     int clockMode_=-1;
     int wasMode_=-1,wasSelect_=-1,wasTranspose_=0,wasLivePort_=-1,wasLiveChannel_=-1;
     bool wasPanic_=false,wasLive_=false;
     std::array<Message,2048> live_{};
     std::array<bool,2048> liveOn_{};
     static mpc::PluginInfo info(){
-        mpc::PluginInfo i;i.name="Jerzy FLstoodio v0.12.0";i.vendor="Jerzy";i.uniqueId=MPC_FOURCC('J','r','P','C');i.version=1200;i.isInstrument=false;i.wantsMidi=true;i.numInputs=2;i.numOutputs=2;return i;
+        mpc::PluginInfo i;i.name="Jerzy FLstoodio v0.13.0";i.vendor="Jerzy";i.uniqueId=MPC_FOURCC('J','r','P','D');i.version=1300;i.isInstrument=true;i.wantsMidi=true;i.numInputs=0;i.numOutputs=2;return i;
     }
     void add(const std::string& id,const std::string& name,int min,int max,int def,bool toggle=false){
         mpc::Param p;p.id=id;p.name=name;p.kind=toggle?mpc::Param::Kind::Bool:mpc::Param::Kind::Int;p.min=min;p.max=max;p.def=def;p.automatable=false;addParam(p);
@@ -75,9 +77,12 @@ class FLstoodio : public mpc::Plugin {
     int grid()const{return GridTicks[std::clamp(getInt(Grid),0,7)];}
     int songGrid()const{return getInt(SongGrid)==0?Bar:GridTicks[getInt(SongGrid)-1];}
     int pianoTime(int col)const{return ((getInt(PianoPage)-1)*8+col)*grid();}
-    int pianoPitch(int row)const{return getInt(Octave)*12+11-row;}
+    int pianoPitch(int row)const{return getInt(PianoBase)+7-row;}
+    int rackPitch(int row)const{return std::clamp(getInt(RackBase)+row,0,127);}
+    int rackWidth()const{return getBool(RackZoom)?16:32;}
+    int rackTime(int col)const{return ((getInt(StepPage)-1)*rackWidth()+col)*grid();}
     int stepTime(int i)const{return ((getInt(StepPage)-1)*32+i)*grid();}
-    int songRoute(int row)const{return getInt(SongPort)*8+row;}
+    int songRoute(int row)const{return getInt(SongPort)*4+row;}
     int songZoom()const{return getInt(SongZoom)==0?Bar:GridTicks[getInt(SongZoom)-1];}
     int songTime(int col)const{return ((getInt(SongPage)-1)*8+col)*songZoom();}
     static int cellParam(int row,int col){return col<8?SongCell+row*8+col:SongHit2+row*8+col-8;}
@@ -110,15 +115,19 @@ class FLstoodio : public mpc::Plugin {
         raw(StepSelect,selected_+1);raw(PianoSelect,selected_+1);
         for(int p:{StepPort,PianoPort})raw(p,a.port);
         for(int p:{StepChannel,PianoChannel})raw(p,a.channel+1);
-        raw(DefaultVel,a.velocity);
-        int stepNote=a.stepAt(stepTime(getInt(FocusStep)-1));int pn=getPianoFocus(a);
-        raw(StepVel,stepNote<0?a.velocity:a.notes[stepNote].vel);raw(PianoVel,pn<0?a.velocity:a.notes[pn].vel);
+        raw(DefaultVel,a.velocity);raw(NameRoute,a.route());raw(LivePort,a.port);raw(LiveChannel,a.channel+1);
+        for(int row=0;row<4;++row){raw(RackNote+row,rackPitch(row));raw(RackHit+row,row==getInt(RackRow));
+            for(int col=0;col<32;++col){int k=row*32+col,t=rackTime(col);raw(RackTouch+k,col<rackWidth()&&a.onset(t,rackPitch(row))>=0);}}
+        raw(RowPitch,rackPitch(getInt(RackRow)));
+
+        int pn=getPianoFocus(a);
+        raw(StepVel,pn<0?a.velocity:a.notes[pn].vel);raw(PianoVel,pn<0?a.velocity:a.notes[pn].vel);
         raw(PianoFocusView,pn<0?0:1);
         raw(Grid,a.grid);raw(StepLength,fine((a.length+a.unit()-1)/a.unit()));raw(LengthView,(a.length+a.unit()-1)/a.unit());
         raw(StepSwing,a.swing);raw(StepChance,a.chance);raw(StepMute,a.mute);raw(PianoBars,fine((a.length+a.unit()-1)/a.unit()));raw(Source,a.source);raw(SampleFile,std::max(0,findWav(bank_,a.sample)+1));raw(Gain,a.gain);raw(Pan,a.pan);raw(TrimStart,a.trimStart);raw(TrimEnd,a.trimEnd);int f=a.stepAt(stepTime(getInt(FocusStep)-1));raw(FocusVel,f<0?a.velocity:a.notes[f].vel);
         int wav=findWav(bank_,a.sample);for(int j=0;j<32;++j){int peak=0;if(wav>=0){auto& frames=bank_[wav].frames;size_t begin=frames.size()*j/32,end=frames.size()*(j+1)/32;for(size_t k=begin;k<end;k+=std::max<size_t>(1,(end-begin)/256))peak=std::max(peak,int(100*std::max(std::abs(frames[k][0]),std::abs(frames[k][1]))));}raw(WaveBase+j,(peak*15+50)/100);}
         for(int i=0;i<32;++i){int n=a.stepAt(stepTime(i));raw(StepOn+i,n>=0);raw(StepPitch+i,n>=0?a.notes[n].pitch:a.pitch[i]);raw(StepVelBase+i,n>=0?a.notes[n].vel:0);}
-        for(int row=0;row<8;++row)for(int col=0;col<8;++col){
+        for(int row=0;row<4;++row)for(int col=0;col<8;++col){
             int i=row*16+col,t=songTime(col),c=studio_.clipAt(songRoute(row),t,songZoom());
             raw(cellParam(row,col),c>=0);raw(SongVisual+i,c<0?0:clipVisual(studio_.clips[c],t,c==clipSelected_));
             songLabels_[i].clear();
@@ -126,8 +135,8 @@ class FLstoodio : public mpc::Plugin {
                 songLabels_[i]=clip.audio()?std::filesystem::path(clip.sample).stem().string().substr(0,7):"P"+std::to_string(clip.pattern+1);
             }}
         }
-        for(int i=0;i<96;++i)raw(PianoCell+i,a.noteAt(pianoTime(i%8),pianoPitch(i/8),grid())>=0);
-        for(int i=0;i<8;++i){raw(RouteLabel+i,songRoute(i));raw(TrackSelectBase+i,i==getInt(TrackFocus)-1);}
+        for(int i=0;i<96;++i)raw(PianoCell+i,i<64&&a.noteAt(pianoTime(i%8),pianoPitch(i/8),grid())>=0);for(int i=0;i<8;++i)raw(StepPitch+i,pianoPitch(i));
+        for(int i=0;i<4;++i){raw(RouteLabel+i,songRoute(i));raw(TrackSelectBase+i,i==getInt(TrackFocus)-1);}
         const auto& tr=studio_.tracks[trackIndex()];raw(TrackAudio,tr.audio);raw(TrackMidi,tr.midi);raw(TrackMute,tr.mute);raw(TrackSolo,tr.solo);raw(TrackAlias,0);for(int k=1;k<int(aliases().size());++k)if(tr.name==aliases()[k])raw(TrackAlias,k);
         raw(SongManual,studio_.manual);raw(SongLoop,studio_.loop);
         raw(SongLengthFine,fine(songUnits(studio_.songLength)));raw(SongLengthRead,songUnits(studio_.end()));
@@ -209,7 +218,7 @@ public:
         b("ready","Ready");b("enable","Enable");n("mode","Play Mode",0,2,0);b("panic","Panic");n("transpose","Transpose",-12,12,0);
         n("step_sel","Step Pattern",1,MaxPatterns,1);b("step_add","Add Step");n("step_port","Step Port",0,1,0);n("step_ch","Step Channel",1,16,1);n("step_length","Steps",1,128,32);n("step_vel","Step Velocity",1,127,90);n("step_swing","Swing",0,50,0);n("step_chance","Chance",0,100,100);b("step_mute","Mute");
         n("piano_sel","Piano Pattern",1,MaxPatterns,1);b("piano_add","Add Piano");n("piano_port","Piano Port",0,1,0);n("piano_ch","Piano Channel",1,16,1);n("piano_bars","Length Bars",1,128,16);n("piano_vel","Piano Velocity",1,127,90);n("grid","Grid",0,7,2);n("duration","Note Length",1,16,1);n("octave","Octave",0,10,5);n("piano_page","Time Page",1,MaxBars*6,1);
-        n("song_sel","Place Pattern",1,MaxPatterns,1);n("song_port","Song Port",0,4,0);n("song_group","Channels",0,1,0);n("song_page","Bar Page",1,MaxBars*6,1);
+        n("song_sel","Place Pattern",1,MaxPatterns,1);n("song_port","Song Port",0,7,0);n("song_group","Channels",0,1,0);n("song_page","Bar Page",1,MaxBars*6,1);
         n("export_bars","Export Bars",0,16,0);b("save","Save Pattern");b("export_status","Export Status");b("live","Live Thru");n("live_port","Live Port",0,1,0);n("live_ch","Live Channel",1,16,1);b("feedback","Edit Status");b("copy","Copy Pattern");n("export_select","Export Pattern",1,MaxPatterns,1);n("position","Play Step",0,32,0);
         for(int i=0;i<32;++i)add("step_on_"+std::to_string(i),"Step "+std::to_string(i+1),0,1,0,true);
         for(int i=0;i<32;++i)add("step_pitch_"+std::to_string(i),"Pitch "+std::to_string(i+1),0,127,60);
@@ -227,7 +236,7 @@ public:
         for(int j=0;j<32;++j)add("wave_"+std::to_string(j),"Wave Peak",0,15,0);
         n("default_vel","New Note Vel",1,127,90);b("length_bank_down","Length -128");b("length_bank_up","Length +128");n("length_view","Pattern Steps",1,MaxBars*48,32);b("piano_edit","Select Note");b("piano_focus","Selected Note");
         b("song_manual","Manual Length");n("song_len_fine","Song Length",1,128,64);n("song_len_read","Song Steps",1,MaxBars*48,1);b("song_len_down","Song -128");b("song_len_up","Song +128");b("song_loop","Loop Song");n("loop_start_fine","Loop Start",1,128,1);n("loop_end_fine","Loop End",1,128,16);n("loop_start_read","Loop From",0,MaxBars*48,0);n("loop_end_read","Loop To",1,MaxBars*48,1);b("loop_start_down","From -128");b("loop_start_up","From +128");b("loop_end_down","To -128");b("loop_end_up","To +128");n("song_status","Song Status",0,2,0);
-        n("track_focus","Edit Track",1,8,1);b("track_audio","Audio Track");n("track_midi","Track MIDI",0,31,0);b("track_mute","Track Mute");b("track_solo","Track Solo");n("track_alias","Track Name",0,int(aliases().size())-1,0);b("append_clip","Append Clip");
+        n("track_focus","Edit Track",1,4,1);b("track_audio","Audio Track");n("track_midi","Track MIDI",0,31,0);b("track_mute","Track Mute");b("track_solo","Track Solo");n("track_alias","Track Name",0,int(aliases().size())-1,0);b("append_clip","Append Clip");
         n("browser_entry","Browser Entry",1,8,1);b("browser_open","Open Folder");b("browser_up","Parent Folder");b("browser_load","Load WAV");b("browser_preview","Preview WAV");b("browser_dir","Folder");n("browser_status","Browser Items",0,2048,0);n("browser_page","Browser Page",1,256,1);b("browser_prev","Prev Files");b("browser_next","Next Files");b("browser_root","Next Drive");
         for(int j=0;j<8;++j)add("track_select_"+std::to_string(j),"Track Select",0,1,0,true);
         for(int j=0;j<32;++j)add("step_vel_"+std::to_string(j),"Step Vel",0,127,0);
@@ -240,51 +249,21 @@ public:
         for(int j=0;j<8;++j)add("browser_file_"+std::to_string(j),"File name",0,1,0,true);
         for(int j=0;j<8;++j)add("browser_pick_"+std::to_string(j),"Select file",0,1,0,true);
         b("pattern_sample_name","Pattern source");
+        n("rack_base","First Row Note",0,124,36);n("rack_row","Selected Row",0,3,0);b("rack_edit","Select Only");b("rack_zoom","16 Steps");b("row_prev","Previous Rows");b("row_next","Next Rows");n("row_pitch","Row MIDI Note",0,127,36);n("piano_base","Lowest Piano Note",0,120,36);b("save_song","Export Song MIDI");
+        for(int j=0;j<4;++j)add("rack_note_"+std::to_string(j),"Row Note",0,127,36+j);
+        for(int j=0;j<128;++j)add("rack_touch_"+std::to_string(j),"Rack Step",0,1,0,true);
+        for(int j=0;j<4;++j)add("rack_hit_"+std::to_string(j),"Select Row",0,1,0,true);
+        for(int j=0;j<128;++j)add("rack_visual_"+std::to_string(j),"Rack State",0,3,0);
+        for(int j=0;j<12;++j)b(("rack_adjust_"+std::to_string(j)).c_str(),"Adjust");
+        for(auto& tr:studio_.tracks)tr.audio=false;
+
         sync();
         worker_=std::thread([this]{outputLoop();});
         exportWorker_=std::thread([this]{
             while(!shutdown_.load()){
-                int recordRow=recordRequest_.exchange(-1);
-                if(recordRow>=0){
-                    size_t available=0;{std::lock_guard<std::mutex> l(mutex_);size_t used=0;for(auto& f:bank_)used+=f.frames.size();if(bank_.size()<32&&used<8*1024*1024)available=8*1024*1024-used;}
-                    recorder_.arm(recordRow,available);refresh_=true;
-                }
-                Wav take;int track=0,at=0,len=0;
-                if(recorder_.take(take,track,at,len)){
-                    auto dir=moduleExportRoot();std::string path=dir.empty()?"":saveRecording((std::filesystem::path(dir).parent_path()/"Jerzy Recordings").string(),take);
-                    if(path.empty())recorder_.state=SongRecorder::Failed;
-                    else{
-                        take.name=path;
-                        std::lock_guard<std::mutex> l(mutex_);
-                        size_t used=0;for(auto& f:bank_)used+=f.frames.size();
-                        bool inserted=false;
-                        if(bank_.size()<32&&used+take.frames.size()<=8*1024*1024&&studio_.placeAudio(path,track,at,len)){
-                            bank_.push_back(std::move(take));clipSelected_=int(studio_.clips.size())-1;raw(AudioStatus,int(bank_.size()));inserted=true;reset_=true;
-                        }
-                        recorder_.state=inserted?SongRecorder::Saved:SongRecorder::SavedOnly;sync();
-                    }
-                    refresh_=true;
-                }
-                if(browseInit_.exchange(false))browse(0);
-                int job=browseRequest_.exchange(0);if(job)browse(job);
-                if(wavReload_.exchange(false)){
-                    SampleBank files;size_t remaining=8*1024*1024;std::error_code ec;
-                    auto root=moduleExportRoot();
-                    if(!root.empty()){
-                        std::vector<std::filesystem::path> paths;
-                        for(std::filesystem::directory_iterator it(std::filesystem::path(root).parent_path()/"Jerzy Samples",ec),end;!ec&&it!=end;it.increment(ec)){
-                            auto path=it->path();auto ext=path.extension().string();if((ext==".wav"||ext==".WAV")&&path.filename().string().size()<=64)paths.push_back(path);
-                        }
-                        std::sort(paths.begin(),paths.end());
-                        for(auto& path:paths){if(files.size()>=32||!remaining)break;Wav w;if(loadWav(path,w,remaining)){remaining-=w.frames.size();files.push_back(std::move(w));}}
-                    }
-                    std::vector<std::string> references;{std::lock_guard<std::mutex> lock(mutex_);for(auto& p:studio_.patterns)if(!p.sample.empty()&&p.sample[0]=='/'&&std::find(references.begin(),references.end(),p.sample)==references.end())references.push_back(p.sample);for(const auto& c:studio_.clips)if(c.audio()&&!c.sample.empty()&&c.sample[0]=='/'&&std::find(references.begin(),references.end(),c.sample)==references.end())references.push_back(c.sample);if(!songWav_.empty()&&std::find(references.begin(),references.end(),songWav_)==references.end())references.push_back(songWav_);}
-                    for(auto& path:references){if(files.size()>=32||!remaining)break;Wav w;if(loadWav(path,w,remaining)){w.name=path;remaining-=w.frames.size();files.push_back(std::move(w));}}
-                    std::lock_guard<std::mutex> lock(mutex_);audio_.stop();preview_.stop();bank_.swap(files);raw(AudioStatus,int(bank_.size()));sync();refresh_=true;
-                }
                 if(exportState_.load(std::memory_order_acquire)==ExportStatus::Busy){
-                    auto data=exportJob_.p.source?std::string{}:studioPatternFile(exportJob_.p,exportJob_.id,exportJob_.bars,exportJob_.transpose);
-                    auto result=savePatternData(data,moduleExportRoot(),"Jerzy-P"+std::to_string(exportJob_.id+1)+"-");
+                    auto data=exportSong_?songMidi(songExport_,exportBpm_,exportJob_.transpose):studioPatternFile(exportJob_.p,exportJob_.id,exportJob_.bars,exportJob_.transpose);
+                    auto result=savePatternData(data,moduleExportRoot(),exportSong_?"Jerzy-Song-":"Jerzy-P"+std::to_string(exportJob_.id+1)+"-",exportSong_?".mid":".mpcpattern");
                     exportState_.store(result,std::memory_order_release);
                 }
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -294,6 +273,11 @@ public:
     ~FLstoodio()override{shutdown_=true;worker_.join();exportWorker_.join();}
     void parameterChanged(int i,float v0)override{
         int v=int(std::lround(v0));
+        if(i==Source||i==TrackAudio||i==SampleFile||i==ReloadWav||i==FitWav||i==RecArm||i==RecStop||i==InputMonitor||(i>=BrowserEntry&&i<=BrowserRoot)||i==BrowserUse||i==BrowserSystem||(i>=BrowserPickBase&&i<PatternSampleName)){raw(i,0);return;}
+        if(i>=RackVisual&&i<RackAdjust)return;
+        if(i>=RackNote&&i<RackTouch)return;
+        if(i>=RackAdjust&&i<ParamCount){if(v){raw(i,0);const int targets[]={RackBase,RackRow,PianoBase,RackZoom,RowPitch,RackEdit};int j=(i-RackAdjust)/2,p=targets[j];int x=std::clamp(getInt(p)+((i-RackAdjust)%2?1:-1),int(param(p).min),int(param(p).max));raw(p,x);parameterChanged(p,float(x));}return;}
+
         if((i>=AdjustBase&&i<WaveBase)||(i>=ExtraAdjustBase&&i<SongZoom)){if(v){raw(i,0);bool extra=i>=ExtraAdjustBase;int at=i-(extra?ExtraAdjustBase:AdjustBase);int p=extra?ExtraAdjustTargets[at/2]:AdjustTargets[at/2];if(p==StepLength||p==PianoBars){std::lock_guard<std::mutex> lock(mutex_);auto& a=studio_.patterns[selected_];if(resizeTo(std::max(1,(a.length+a.unit()-1)/a.unit()+(at%2?1:-1))))reset_=true;sync();refresh_=true;return;}int x=std::clamp(getInt(p)+(at%2?1:-1),int(param(p).min),int(param(p).max));raw(p,x);parameterChanged(p,float(x));}return;}
         if(i==InputPeak||i==RecState||i==PatternSampleName||(i>=BrowserFileBase&&i<BrowserPickBase))return;
         if(i==InputMonitor)return;
@@ -306,7 +290,16 @@ public:
         {
             std::lock_guard<std::mutex> lock(mutex_);
             auto& a=studio_.patterns[selected_];
-            if(i==RecArm&&v){
+            if(i==SaveSong&&v){raw(i,0);if(playing_)exportState_=ExportStatus::StopFirst;else if(exportState_.load()!=ExportStatus::Busy){songExport_=studio_;exportSong_=true;exportBpm_=bpm_.load();exportJob_.transpose=getInt(Transpose);exportState_=ExportStatus::Busy;}}
+            else if(i>=RackTouch&&i<RackHit){int k=i-RackTouch,row=k/32,col=k%32;raw(RackRow,row);int t=rackTime(col),pitch=rackPitch(row);int n=a.onset(t,pitch);pianoTick_=n<0?t:a.notes[n].start;pianoPitch_=pitch;
+                if(col<rackWidth()&&!getBool(RackEdit))edit=a.laneStep(t,pitch,n<0);
+                feedback_=FeedbackCode::Edited;
+            }
+            else if(i>=RackHit&&i<RackVisual){raw(RackRow,i-RackHit);}
+            else if((i==RowPrev||i==RowNext)&&v){raw(i,0);raw(RackBase,std::clamp(getInt(RackBase)+(i==RowNext?4:-4),0,124));}
+            else if(i==RowPitch){raw(RackBase,std::clamp(v-getInt(RackRow),0,124));}
+            else if(i==RackBase||i==RackRow||i==RackZoom||i==RackEdit||i==PianoBase){}
+            else if(i==RecArm&&v){
                 raw(i,0);int st=recorder_.state.load();
                 if(st==SongRecorder::Armed||st==SongRecorder::Recording){recorder_.requestStop();}
                 else if(st!=SongRecorder::Preparing&&st!=SongRecorder::Ready&&st!=SongRecorder::Saving){
@@ -321,7 +314,7 @@ public:
             else if(i==StepChannel||i==PianoChannel){a.channel=v-1;edit=true;}
             else if(i==StepLength||i==PianoBars){edit=resizeTo(bankValue((a.length+a.unit()-1)/a.unit(),v));}
             else if(i==DefaultVel){a.setVelocity(v);}
-            else if(i==StepVel||i==FocusVel){edit=a.noteVelocity(a.stepAt(stepTime(getInt(FocusStep)-1)),v);}
+            else if(i==StepVel||i==FocusVel){edit=a.noteVelocity(getPianoFocus(a),v);}
             else if(i==PianoVel){edit=a.noteVelocity(getPianoFocus(a),v);}
             else if((i==LengthBankDown||i==LengthBankUp)&&v){raw(i,0);edit=resizeTo(std::max(1,(a.length+a.unit()-1)/a.unit()+(i==LengthBankUp?128:-128)));}
             else if(i==PianoEdit){}
@@ -387,7 +380,7 @@ public:
                     raw(i,0);
                     if(playing_)exportState_=ExportStatus::StopFirst;
                     else if(exportState_.load()!=ExportStatus::Busy&&studio_.valid(getInt(ExportSelect)-1)){
-                        int id=getInt(ExportSelect)-1;exportJob_={studio_.patterns[id],id,getInt(ExportBars),getInt(Transpose)};
+                        int id=getInt(ExportSelect)-1;exportJob_={studio_.patterns[id],id,getInt(ExportBars),getInt(Transpose)};exportSong_=false;
                         exportState_.store(ExportStatus::Busy,std::memory_order_release);
                     }
                 }
@@ -405,7 +398,7 @@ public:
                 else if(v&&getInt(ClipTool)==1){if(insert(route,t/songGrid()*songGrid())){clipSelected_=int(studio_.clips.size())-1;edit=true;feedback_=FeedbackCode::Edited;}else feedback_=FeedbackCode::Overlap;}
                 else clipSelected_=-1;
             }else if(i>=PianoCell&&i<RouteLabel){
-                int j=i-PianoCell,t=pianoTime(j%8),pitch=pianoPitch(j/8);int found=a.noteAt(t,pitch,grid());
+                int j=i-PianoCell;if(j>=64)return;int t=pianoTime(j%8),pitch=pianoPitch(j/8);int found=a.noteAt(t,pitch,grid());
                 if(getBool(PianoEdit)){if(found>=0){pianoTick_=a.notes[found].start;pianoPitch_=pitch;}}
                 else if(a.cell(t,pitch,grid(),grid()*getInt(Duration),v)){edit=true;feedback_=FeedbackCode::Edited;if(v){pianoTick_=t;pianoPitch_=pitch;}else pianoTick_=pianoPitch_=-1;}
             }
@@ -424,16 +417,17 @@ public:
     void loadExtraState(const uint8_t* d,size_t n)override{
         std::lock_guard<std::mutex> lock(mutex_);recorder_.requestStop();recordRequest_=-1;
         bool ui=n>=56&&std::memcmp(d+n-4,"UI12",4)==0;size_t modelLen=ui?n-56:n;
-        if(!readStudio(studio_,selected_,d,modelLen))return;
+        Studio restored;int selection=0;if(!readStudio(restored,selection,d,modelLen))return;for(auto& p:restored.patterns)if(p.source)return;for(auto& c:restored.clips)if(c.audio())return;studio_=std::move(restored);selected_=selection;for(auto& tr:studio_.tracks)tr.audio=false;
         clipSelected_=pianoTick_=pianoPitch_=-1;cursorTick_=0;
         if(ui){size_t off=modelLen;auto get=[&](){uint32_t v=0;for(int j=0;j<4;++j)v|=uint32_t(d[off++])<<(8*j);return int(std::min(v,uint32_t(MaxBars*Bar)));};
             pianoTick_=get()-1;pianoPitch_=get()-1;clipSelected_=get()-1;cursorTick_=get();
             for(int p:{SongPort,TrackFocus,SongPage,SongZoom,SongGrid,FocusStep,PianoPage,StepPage,Octave})raw(p,std::clamp(get(),int(param(p).min),int(param(p).max)));
             if(!clipValid())clipSelected_=-1;
         }
-        sync();reset_=true;wavReload_=true;refresh_=true;
+        sync();reset_=true;refresh_=true;
     }
     bool formatValue(int i,float,std::string& value)override{
+        if(i==RowPitch||i==PianoBase||i==RackBase||(i>=RackNote&&i<RackTouch)){int p=getInt(i);value=std::array<const char*,12>{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}[p%12]+std::to_string(p/12-1)+" / "+std::to_string(p);return true;}
         if(i==Ready){switch(state_.load()){case State::Starting:value="Starting";break;case State::Ready:value="ALSA ready";break;case State::Unavailable:value="No ALSA";break;case State::Fault:value="MIDI fault";break;}return true;}
         if(i==HostStatus){value=std::array<const char*,5>{"No callback","No clock","Stopped","Playing","Clock invalid"}[hostStatus_.load()];return true;}
         if(i==SubA||i==SubB){int c=i==SubA?subscribersA_.load():subscribersB_.load();value=c<0?"Unknown":std::to_string(c);return true;}
@@ -441,7 +435,7 @@ public:
         if(i==Mode){value=std::array<const char*,3>{"PATTERN","SONG","PATTERN"}[getInt(i)];return true;}
         if(i==Grid){value=std::array<const char*,8>{"1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"}[getInt(i)];return true;}
         if(i==SongGrid||i==SongZoom){value=getInt(i)==0?"Bar":std::array<const char*,8>{"1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"}[getInt(i)-1];return true;}
-        if(i==SongPort){int n=getInt(i)*8+1;value=std::to_string(n)+"-"+std::to_string(n+7);return true;}
+        if(i==SongPort){int n=getInt(i)*4+1;value=std::to_string(n)+"-"+std::to_string(n+3);return true;}
         if(i==Source){value=std::array<const char*,3>{"MIDI","Sampler","Linear WAV"}[getInt(i)];return true;}
         if(i==SampleFile){std::lock_guard<std::mutex> lock(mutex_);auto& p=studio_.patterns[selected_];value=p.sample.empty()?"No WAV":std::filesystem::path(p.sample).filename().string()+(findWav(bank_,p.sample)<0?" (missing)":"");return true;}
         if(i==AudioStatus){value=std::to_string(getInt(i))+" WAV loaded";return true;}
@@ -485,11 +479,7 @@ public:
         auto emit=[&](Message event){if(state_.load()!=State::Ready)return;if(!queue_.push(event))state_=State::Fault;};
         const auto& t=ctx.transport;playing_=t.valid&&t.playing;if(t.tempoValid&&std::isfinite(t.bpm)&&t.bpm>0)bpm_=t.bpm;
         hostStatus_=!t.valid?1:!t.playing?2:(!t.ppqValid||!t.tempoValid||!std::isfinite(t.ppqPos)||!std::isfinite(t.bpm)||t.bpm<=0)?4:3;
-        if(getBool(PadEdit)&&!getBool(Live))for(int i=0;i<ctx.numMidiEvents;++i){
-            const auto& e=ctx.midi[i];int k=int(e.data[1])-getInt(PadBase);
-            if(e.size>=3&&(e.data[0]&0xf0)==0x90&&e.data[2]&&k>=0&&k<16)
-                padQueue_.push({0,0,uint8_t(k+(getBool(PadBank)?16:0)),0});
-        }
+        if(getBool(PadEdit))for(int i=0;i<ctx.numMidiEvents;++i){const auto& e=ctx.midi[i];if(e.size>=3&&(e.data[0]&0xf0)==0x90&&e.data[2])padQueue_.push({0,0,uint8_t(e.data[1]&127),0});}
         bool panic=getBool(Panic),live=getBool(Live),enabled=getBool(Enable)&&!panic;
         int mode=getInt(Mode),trans=getInt(Transpose),lp=getInt(LivePort),lc=getInt(LiveChannel)-1;
         if(panic&&!wasPanic_)panicRequest_=true;
@@ -498,16 +488,7 @@ public:
         Block block{enabled&&t.valid&&t.playing&&(mode==1||t.ppqValid)&&t.tempoValid,t.ppqPos,ctx.numFrames*t.bpm/(60.0*ctx.sampleRate),loop?t.cycleStartPpq:0.,loop?t.cycleEndPpq:0.};
         if(mode!=clockMode_){songClock_.clear();clockMode_=mode;}
         if(mode==1&&!live)block=songClock_.unwrap(block);
-        const float* inL=ctx.numInputs>=2&&ctx.inputs?ctx.inputs[0]:nullptr;
-        const float* inR=ctx.numInputs>=2&&ctx.inputs?ctx.inputs[1]:nullptr;
-        recorder_.capture(mode==1&&!live&&block.playing,block.position*Ticks,block.length*Ticks,int(ctx.sampleRate),inL,inR,ctx.numFrames);
-        raw(RecState,recorder_.state.load());
-        bool monitor=getBool(InputMonitor);float peak=0;
-        if(ctx.outputs&&ctx.numOutputs>=2&&ctx.outputs[0]&&ctx.outputs[1])for(int j=0;j<ctx.numFrames;++j){
-            float a=inL&&std::isfinite(inL[j])?inL[j]:0.f,b=inR&&std::isfinite(inR[j])?inR[j]:0.f;
-            peak=std::max(peak,std::max(std::abs(a),std::abs(b)));ctx.outputs[0][j]=monitor?a:0.f;ctx.outputs[1][j]=monitor?b:0.f;
-        }
-        raw(InputPeak,int(std::clamp(peak,0.f,1.f)*100));
+        if(ctx.outputs)for(int ch=0;ch<ctx.numOutputs;++ch)if(ctx.outputs[ch])std::fill(ctx.outputs[ch],ctx.outputs[ch]+ctx.numFrames,0.f);
         std::unique_lock<std::mutex> lock(mutex_,std::try_to_lock);
         if(!lock.owns_lock())return;
         int selected=selected_;
@@ -531,16 +512,16 @@ public:
                     if(slice.block.playing)shown=slice.block.position;
                     else if(block.playing&&recorder_.state.load()!=SongRecorder::Recording)songStatus_=2;
                     player_.process(slice.block,studio_,selected,true,trans,emit);
-                    if(ctx.outputs&&ctx.numOutputs>=2)audio_.process(slice.block,studio_,selected,true,trans,bank_,ctx.sampleRate,ctx.outputs[0]+slice.offset,ctx.outputs[1]+slice.offset,slice.count);
                     if(slice.releaseAfter){player_.stop(emit);audio_.stop();}
                 });
             }else{
                 songStatus_=0;player_.process(block,studio_,selected,false,trans,emit);
-                if(ctx.outputs&&ctx.numOutputs>=2)audio_.process(block,studio_,selected,false,trans,bank_,ctx.sampleRate,ctx.outputs[0],ctx.outputs[1],ctx.numFrames);
             }
             int tick=block.playing&&songStatus_.load()!=2&&std::isfinite(shown)&&shown>=0&&shown<1e6?int(shown*Ticks):-1;
             int local=tick>=0?tick%studio_.patterns[selected].length:-1;
-            int stepIndex=local>=0?local/grid()-(getInt(StepPage)-1)*32:-1;
+            int stepIndex=local>=0?local/grid()-(getInt(StepPage)-1)*rackWidth():-1;
+            for(int row=0;row<4;++row)for(int col=0;col<32;++col){int k=row*32+col;bool on=getBool(RackTouch+k);raw(RackVisual+k,(on?1:0)+(mode!=1&&col==stepIndex?2:0));}
+
             int pianoIndex=local>=0?local/grid()-(getInt(PianoPage)-1)*8:-1;
             int songIndex=tick>=0?tick/songZoom()-(getInt(SongPage)-1)*8:-1;
             raw(PlayPosition,stepIndex>=0&&stepIndex<32?stepIndex+1:0);
@@ -548,7 +529,6 @@ public:
             for(int i=0;i<8;++i){raw(PianoLED+i,mode!=1&&i==pianoIndex);raw(SongLED+i,mode==1&&i==songIndex);raw(SongLED2+i,mode==1&&i+8==songIndex);}
         }
         if(panic)preview_.stop();
-        if(ctx.outputs&&ctx.numOutputs>=2)preview_.process(bank_,ctx.sampleRate,ctx.outputs[0],ctx.outputs[1],ctx.numFrames);
     }
     void outputLoop() {
         using namespace std::chrono;
@@ -586,7 +566,7 @@ public:
             const bool stale = now - lastBlock > milliseconds(150);
             if(namesRequest_.exchange(false))loadNames();
             Message pad{};while(padQueue_.pop(pad)){
-                int p=StepOn+pad.data1;parameterChanged(p,getBool(p)?0:1);
+                int base=std::min(124,int(pad.data1)/4*4);raw(RackBase,base);raw(RackRow,int(pad.data1)-base);parameterChanged(RackBase,float(base));
             }
             if(now-lastQuery>=milliseconds(250)){
                 subscribersA_=destination.subscribers(0);subscribersB_=destination.subscribers(1);lastQuery=now;raw(SubA,std::max(0,subscribersA_.load()));raw(SubB,std::max(0,subscribersB_.load()));

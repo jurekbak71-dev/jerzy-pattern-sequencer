@@ -32,6 +32,17 @@ struct StudioPattern {
         for(size_t i=0;i<notes.size();++i){const auto& n=notes[i];if(n.pitch==pitchValue&&n.start<t+width&&n.start+n.len>t)return int(i);}
         return -1;
     }
+    int onset(int t,int pitchValue)const{
+        for(size_t i=0;i<notes.size();++i)if(notes[i].pitch==pitchValue&&notes[i].start>=t&&notes[i].start<t+unit())return int(i);
+        return -1;
+    }
+    bool laneStep(int t,int p,bool on){
+        if(t<0||t>=length||p<0||p>127)return false;
+        int n=onset(t,p);
+        if(on){if(n>=0||notes.size()>=MaxNotes)return false;notes.push_back({t,std::min(unit()/2,length-t),p,velocity});sort();return true;}
+        if(n<0)return false;
+        notes.erase(std::remove_if(notes.begin(),notes.end(),[&](auto x){return x.pitch==p&&x.start>=t&&x.start<t+unit();}),notes.end());return true;
+    }
     int stepAt(int t)const{
         for(size_t i=0;i<notes.size();++i)if(notes[i].start>=t&&notes[i].start<t+unit())return int(i);
         return -1;

@@ -1,14 +1,14 @@
 {
-  "name": "Jerzy FLstoodio v0.12.0",
+  "name": "Jerzy FLstoodio v0.13.0",
   "manufacturer": "Jerzy",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "format": "vst2",
-  "kind": "effect",
-  "uid": "JrPC",
-  "numInputs": 2,
+  "kind": "instrument",
+  "uid": "JrPD",
+  "numInputs": 0,
   "numOutputs": 2,
   "category": "Tools",
-  "file64": "VST/jerzy-flstoodio-v0-12-0-arm64.so",
-  "description": "Linear MIDI and audio arranger with stereo input recording and sample sequencer",
+  "file64": "VST/jerzy-flstoodio-v0-13-0-arm64.so",
+  "description": "MIDI Channel Rack and arranger",
   "shortName": "FLstoodio"
 }
