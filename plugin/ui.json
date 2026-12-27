@@ -1,7 +1,7 @@
 {
   "pages": [
     {
-      "name": "Step Seq",
+      "name": "Rack",
       "controls": [
         {
           "param": "Enable",
@@ -16,10 +16,6 @@
           "widget": "knob"
         },
         {
-          "param": "Add Step",
-          "widget": "knob"
-        },
-        {
           "param": "Step Port",
           "widget": "knob"
         },
@@ -28,11 +24,15 @@
           "widget": "knob"
         },
         {
-          "param": "Steps",
+          "param": "Step Velocity",
           "widget": "knob"
         },
         {
-          "param": "Step Velocity",
+          "param": "Grid",
+          "widget": "knob"
+        },
+        {
+          "param": "Steps",
           "widget": "knob"
         },
         {
@@ -40,15 +40,7 @@
           "widget": "knob"
         },
         {
-          "param": "Chance",
-          "widget": "knob"
-        },
-        {
-          "param": "Mute",
-          "widget": "knob"
-        },
-        {
-          "param": "Edit Status",
+          "param": "First Row Note",
           "widget": "knob"
         }
       ]
@@ -73,19 +65,19 @@
           "widget": "knob"
         },
         {
-          "param": "Channels",
+          "param": "Song Snap",
           "widget": "knob"
         },
         {
-          "param": "Bar Page",
+          "param": "Track MIDI",
           "widget": "knob"
         },
         {
-          "param": "Edit Status",
+          "param": "Track Name",
           "widget": "knob"
         },
         {
-          "param": "Play Step",
+          "param": "Loop Song",
           "widget": "knob"
         }
       ]
@@ -98,27 +90,15 @@
           "widget": "knob"
         },
         {
-          "param": "Play Mode",
-          "widget": "knob"
-        },
-        {
           "param": "Piano Pattern",
           "widget": "knob"
         },
         {
-          "param": "Add Piano",
+          "param": "Lowest Piano Note",
           "widget": "knob"
         },
         {
-          "param": "Piano Port",
-          "widget": "knob"
-        },
-        {
-          "param": "Piano Channel",
-          "widget": "knob"
-        },
-        {
-          "param": "Length Bars",
+          "param": "Note Length",
           "widget": "knob"
         },
         {
@@ -130,19 +110,7 @@
           "widget": "knob"
         },
         {
-          "param": "Note Length",
-          "widget": "knob"
-        },
-        {
-          "param": "Octave",
-          "widget": "knob"
-        },
-        {
-          "param": "Time Page",
-          "widget": "knob"
-        },
-        {
-          "param": "Edit Status",
+          "param": "Length Bars",
           "widget": "knob"
         }
       ]
@@ -151,113 +119,11 @@
       "name": "Settings",
       "controls": [
         {
-          "param": "Ready",
-          "widget": "knob"
-        },
-        {
           "param": "Enable",
           "widget": "knob"
         },
         {
-          "param": "Panic",
-          "widget": "knob"
-        },
-        {
-          "param": "Transpose",
-          "widget": "knob"
-        },
-        {
-          "param": "Export Pattern",
-          "widget": "knob"
-        },
-        {
-          "param": "Export Bars",
-          "widget": "knob"
-        },
-        {
-          "param": "Save Pattern",
-          "widget": "knob"
-        },
-        {
-          "param": "Export Status",
-          "widget": "knob"
-        },
-        {
-          "param": "Copy Pattern",
-          "widget": "knob"
-        },
-        {
-          "param": "Live Thru",
-          "widget": "knob"
-        },
-        {
-          "param": "Live Port",
-          "widget": "knob"
-        },
-        {
-          "param": "Live Channel",
-          "widget": "knob"
-        },
-        {
-          "param": "Edit Status",
-          "widget": "knob"
-        }
-      ]
-    },
-    {
-      "name": "Audio",
-      "controls": [
-        {
-          "param": "Source",
-          "widget": "knob"
-        },
-        {
-          "param": "WAV File",
-          "widget": "knob"
-        },
-        {
-          "param": "Reload WAV",
-          "widget": "knob"
-        },
-        {
-          "param": "Gain",
-          "widget": "knob"
-        },
-        {
-          "param": "Pan",
-          "widget": "knob"
-        },
-        {
-          "param": "Trim Start",
-          "widget": "knob"
-        },
-        {
-          "param": "Trim End",
-          "widget": "knob"
-        },
-        {
-          "param": "Fit WAV",
-          "widget": "knob"
-        },
-        {
-          "param": "Audio Status",
-          "widget": "knob"
-        }
-      ]
-    },
-    {
-      "name": "Song Setup",
-      "controls": [
-        {
-          "param": "Manual Length",
-          "widget": "knob"
-        },
-        {
           "param": "Song Length",
-          "widget": "knob"
-        },
-        {
-          "param": "Loop Song",
           "widget": "knob"
         },
         {
@@ -269,7 +135,11 @@
           "widget": "knob"
         },
         {
-          "param": "Song Status",
+          "param": "Instrument Name",
+          "widget": "knob"
+        },
+        {
+          "param": "Export Song MIDI",
           "widget": "knob"
         }
       ]
