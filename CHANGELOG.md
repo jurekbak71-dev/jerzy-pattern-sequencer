@@ -80,3 +80,9 @@
 
 ## 0.11.0
 - Fixed arrangement tracks, independent clock, exact append, song endpoint and loop, per-note velocity, fine length controls, 4-knob bank labels, drive WAV browser and preview.
+
+## 0.14.0
+- 8 portów MIDI Jerzy A-H, 128 tras, stan C z odczytem starszych stanów.
+- Piano: bezpośredni port/kanał/nazwa instrumentu, dotykowe operacje.
+- Song: wybierz, dodaj, przenieś/kopiuj przez dotknięcie celu, dokładne wstawianie za klipem, pełne przyciski trim/split/extend, przypisanie MIDI z patternu.
+- Kontrastowe filmstripy stanu i osobny pasek pozycji, polskie opisy, szybsze odświeżanie.

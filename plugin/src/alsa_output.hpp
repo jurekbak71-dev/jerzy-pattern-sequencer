@@ -13,6 +13,7 @@ namespace jerzy {
 class AlsaOutput {
 public:
     AlsaOutput() {
+        ports_.fill(-1);
         library_ = dlopen("libasound.so.2", RTLD_NOW | RTLD_LOCAL);
         if (!library_) return;
         if (!bind(open_, "snd_seq_open") || !bind(close_, "snd_seq_close") ||
@@ -34,7 +35,8 @@ public:
         }
         if (name_(sequence_, "Jerzy MIDI Live") < 0) return;
         for (size_t i = 0; i < ports_.size(); ++i) {
-            ports_[i] = create_(sequence_, i == 0 ? "Jerzy A" : "Jerzy B",
+            char name[]="Jerzy A";name[6]=char('A'+i);
+            ports_[i] = create_(sequence_, name,
                                 SND_SEQ_PORT_CAP_READ | SND_SEQ_PORT_CAP_SUBS_READ,
                                 SND_SEQ_PORT_TYPE_MIDI_GENERIC | SND_SEQ_PORT_TYPE_APPLICATION);
         }
@@ -48,10 +50,11 @@ public:
     AlsaOutput(const AlsaOutput&) = delete;
     AlsaOutput& operator=(const AlsaOutput&) = delete;
 
-    bool ready() const { return ports_[0] >= 0 && ports_[1] >= 0; }
+    int available()const{return int(std::count_if(ports_.begin(),ports_.end(),[](int p){return p>=0;}));}
+    bool ready() const { return available()>0; }
 
     int subscribers(int port) const {
-        if(!ready()||port<0||port>1||!queryAlloc_||!queryFree_||!queryRoot_||!queryType_||!queryIndex_||!queryCount_||!query_||!clientId_)return -1;
+        if(!ready()||port<0||port>=MidiPorts||ports_[port]<0||!queryAlloc_||!queryFree_||!queryRoot_||!queryType_||!queryIndex_||!queryCount_||!query_||!clientId_)return -1;
         snd_seq_query_subscribe_t* q=nullptr;
         if(queryAlloc_(&q)<0||!q)return -1;
         snd_seq_addr_t root{static_cast<unsigned char>(clientId_(sequence_)),static_cast<unsigned char>(ports_[port])};
@@ -89,7 +92,7 @@ private:
 
     void* library_ = nullptr;
     snd_seq_t* sequence_ = nullptr;
-    std::array<int, 2> ports_{-1, -1};
+    std::array<int, MidiPorts> ports_{};
     decltype(&snd_seq_open) open_ = nullptr;
     decltype(&snd_seq_close) close_ = nullptr;
     decltype(&snd_seq_set_client_name) name_ = nullptr;

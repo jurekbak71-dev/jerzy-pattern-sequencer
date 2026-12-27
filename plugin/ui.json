@@ -98,6 +98,18 @@
           "widget": "knob"
         },
         {
+          "param": "Piano Port",
+          "widget": "knob"
+        },
+        {
+          "param": "Piano Channel",
+          "widget": "knob"
+        },
+        {
+          "param": "Instrument Name",
+          "widget": "knob"
+        },
+        {
           "param": "Note Length",
           "widget": "knob"
         },

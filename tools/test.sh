@@ -47,5 +47,9 @@ plugin="$build/VST2 Plugins/Jerzy Test/VST/plugin.so"
 "$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/channel_rack013.cpp -o "$build/rack013"
 "$build/rack013"
 python3 tests/midi013.py
+"$compiler" "${flags[@]}" -no-pie -Iplugin/src tests/routes014.cpp -o "$build/routes014"
+"$build/routes014"
 "$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/rack_vst013.cpp -Iplugin/src -o "$build/integration" -ldl -pthread
 LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/integration" "$plugin"
+"$compiler" "${flags[@]}" -no-pie -isystem "$MPC_SDK/framework" tests/touch014.cpp -Iplugin/src -o "$build/touch014" -ldl -pthread
+LD_LIBRARY_PATH="$build/alsa${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$build/touch014" "$plugin"

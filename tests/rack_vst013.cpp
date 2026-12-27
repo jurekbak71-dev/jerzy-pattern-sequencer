@@ -22,7 +22,7 @@ int main(int argc,char** argv){
  set(PianoCell+41,1);assert(get(RackTouch+65)==1); // pitch38/time1 shared
  set(StepLength,4.f/127);assert(std::abs(get(LengthView)-4.f/(4096*48-1))<.00001f);
  set(SongCell,1);set(SongCell+8,1);set(SongCell+16,1);set(SongCell+24,1);assert(get(SongCell+24)==1);
- set(TrackFocus,1);set(TrackMidi,17.f/31); // fourth row B2
+ set(TrackFocus,1);set(TrackMidi,17.f/127); // fourth row B2
  void* ptr=nullptr;auto n=p->dispatcher(p,effGetChunk,0,0,&ptr,0);assert(n>0);std::vector<uint8_t> saved((uint8_t*)ptr,(uint8_t*)ptr+n);
  p->dispatcher(p,effClose,0,0,nullptr,0);p=entry(host);assert(p->dispatcher(p,effSetChunk,0,n,saved.data(),0)==1);assert(get(RackTouch)==1&&get(RackTouch+32)==1&&get(RackTouch+65)==1&&get(SongCell+24)==1);
  p->dispatcher(p,effSetSampleRate,0,0,nullptr,44100);p->dispatcher(p,effMainsChanged,0,1,nullptr,0);set(Enable,1);set(Mode,.5f);

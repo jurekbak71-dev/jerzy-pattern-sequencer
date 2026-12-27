@@ -5,6 +5,7 @@
 #include <cstdint>
 
 namespace jerzy {
+constexpr int MidiPorts=8, MidiRoutes=MidiPorts*16;
 
 struct Message {
     uint8_t port;

@@ -6,7 +6,7 @@ from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(sys.argv[1]).resolve()/"tools"))
 import gen_ui as g
 root=Path(__file__).resolve().parents[1]
-out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.13.0/Plugin Skins"
+out=root/"plugin/build/Jerzy - VST - Jerzy FLstoodio v0.14.0/Plugin Skins"
 def get(o,k):return next(v for a,v in o if a==k)
 def put(o,k,v):
     for i,(a,b) in enumerate(o):
@@ -29,7 +29,7 @@ def button_asset(name,w,h,label,oncolor,offcolor="#253e4a"):
     for flag in [0,1]:
         im=Image.new("RGBA",(w,h));d=ImageDraw.Draw(im)
         box(d,0,0,w,h,oncolor if flag else offcolor,"#8accc9" if flag else "#3d6070",6)
-        if label:txt(d,(w/2,h/2),label,20 if w>110 else 17)
+        if label:txt(d,(w/2,h/2),label,min(20 if w>110 else 17,max(11,int(w/(max(1,len(label))*.62)))))
         elif name=="step":d.rounded_rectangle((w//2-14,h//2-9,w//2+14,h//2+9),5,fill="#70ffad" if flag else "#476171")
         im.save(out/f"{name}-{flag}.png")
 def button(name,bounds,p,label="",color="#16865e",group=1,index=1):
@@ -41,7 +41,7 @@ Image.new("RGBA",(8,8)).save(out/"transparent.png")
 def led(bounds,p):
     w,h=bounds[2:]; name=f"led-{w}-{h}.png";im=Image.new("RGBA",(w,2*h));d=ImageDraw.Draw(im)
     d.rounded_rectangle((1,1,w-2,h-2),3,fill="#2a4350")
-    d.rounded_rectangle((1,h+1,w-2,2*h-2),3,fill="#32a9ff")
+    d.rounded_rectangle((1,h+1,w-2,2*h-2),3,fill="#f7df34")
     im.save(out/name)
     data=g.obj(("version",2),("imageType","FilmStrip"),("colour","0"),("image",name),("numFrames",2),("handleName","Data"))
     return entry("play LED","Image",data,bounds,p=p)
@@ -52,9 +52,10 @@ extra=[463,470,475,476,484,486,489,491]
 field_q=[]
 def field(d,c,label,p,x,y,w=182,h=72,q=None,menu=True):
     box(d,x,y,w,h,"#184856","#4a8594")
-    txt(d,(x+8,y+12),((f"B{old_order.index(q)//4+1}K{old_order.index(q)%4+1} " if q else "")+label),16,"#a9d8d8","lm")
+    txt(d,(x+8,y+12),label,16,"#a9d8d8","lm")
     bh=h-23
-    if q:field_q.append((q,p,x,y,w,h))
+    if q:
+        field_q.append((q,p,x+2,y+22,w-4,h-23));txt(d,(x+w-7,y+12),f"BANK {old_order.index(q)//4+1} / {old_order.index(q)%4+1}",11,"#8cb9c7","rm")
     if p in targets or p in extra:
         i=targets.index(p)*2+357 if p in targets else extra.index(p)*2+542
         bw=min(52,max(37,(w-62)//2))
@@ -71,10 +72,10 @@ def panel(title):
     return im,d
 def head(d,c,mode):
     c.append(val((18,39,390,24),20,280,"left verticallyCentred"))
-    c.append(button("enable",(654,9,142,48),1,"ENABLE","#16865e"))
+    c.append(button("enable",(654,9,142,48),1,"WŁĄCZ MIDI","#16865e"))
     c.append(button("mode-pattern",(805,9,150,48),2,"PATTERN","#1378cc",3,0))
-    c.append(button("mode-song",(962,9,150,48),2,"SONG","#b67d12",3,1))
-    c.append(button("panic",(1119,9,140,48),3,"PANIC","#c73742"))
+    c.append(button("mode-song",(962,9,150,48),2,"UTWÓR","#b67d12",3,1))
+    c.append(button("panic",(1119,9,140,48),3,"STOP NUT","#c73742"))
 def finish(idx,im,children,qlinks,rects):
     name=f"fl-page-{idx}.png";im.save(out/name)
     tab=get(pd,"tabs")[idx];comp=get(tab,"componentDefinition")
@@ -107,98 +108,134 @@ newtargets=[RackBase,RackRow,PianoBase,RackZoom,RowPitch,RackEdit]
 basefield=field
 def field(d,c,label,p,x,y,w=300,h=76,q=None,menu=True):
     if p not in newtargets:return basefield(d,c,label,p,x,y,w,h,q,menu)
-    box(d,x,y,w,h,'#184856','#4a8594');txt(d,(x+8,y+12),(f'B{old_order.index(q)//4+1}K{old_order.index(q)%4+1} ' if q else '')+label,16,'#a9d8d8','lm')
-    if q:field_q.append((q,p,x,y,w,h))
+    box(d,x,y,w,h,'#184856','#4a8594');txt(d,(x+8,y+12),label,16,'#a9d8d8','lm')
+    if q:
+        field_q.append((q,p,x+2,y+22,w-4,h-23));txt(d,(x+w-7,y+12),f"BANK {old_order.index(q)//4+1} / {old_order.index(q)%4+1}",11,"#8cb9c7","rm")
     k=RackAdjust+newtargets.index(p)*2
     c.append(button('rack-minus',(x+2,y+24,52,h-26),k,'−','#1378cc'));c.append(button('rack-plus',(x+w-54,y+24,52,h-26),k+1,'+','#1378cc'));c.append(val((x+57,y+24,w-114,h-26),22,p))
-# Four visible note lanes, 32 steps; optional 16-step enlarged view.
-im,d=panel('CHANNEL RACK / MIDI');c=[];head(d,c,0)
-qs={13:StepSelect,9:StepPort,5:StepChannel,1:StepVel,14:Grid,10:StepLength,6:StepSwing,2:RackBase}
-for j,(lab,p,q) in enumerate([('Pattern',StepSelect,13),('MIDI port',StepPort,9),('Channel',StepChannel,5),('Note velocity',StepVel,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
-readout(d,c,'TARGET / MANUAL NAME',PatternTarget,18,151,404,58)
-c.append(button('rack-add',(430,155,192,50),StepAdd,'+ PATTERN','#aa7818'))
-c.append(button('rack-select',(630,155,195,50),RackEdit,'SELECT NOTE','#1378cc'))
-c.append(button('rack-zoom',(833,155,194,50),RackZoom,'16 STEPS','#1378cc'))
-c.append(button('rack-pads',(1035,155,220,50),PadEdit,'PADS SELECT','#16865e'))
+# Bright visual states: inactive slate, programmed green, playhead blue,
+# playing note yellow; orange border denotes edited/selected note.
+def state_strip(name,w,h):
+    im=Image.new("RGBA",(w,h*8));d=ImageDraw.Draw(im)
+    for frame in range(8):
+        y=frame*h;col=["#263640","#18b56c","#1689ff","#ffe443"][frame&3]
+        edge="#ff8d29" if frame&4 else ("#f5fff7" if frame&2 else "#52717a")
+        d.rounded_rectangle((1,y+1,w-2,y+h-2),4,fill=col,outline=edge,width=3 if frame&6 else 1)
+        if frame&1 and w>=30:d.line((w//3,y+h//2,w*2//3,y+h//2),fill="#082e23" if not frame&2 else "#473900",width=3)
+    im.save(out/name)
+    return g.obj(("version",2),("imageType","FilmStrip"),("colour","0"),("image",name),("numFrames",8),("handleName","Data"))
+def legend(d,y,x=18):
+    for text,col,width in [("Pusta","#263640",90),("Nuta","#18b56c",88),("Pozycja","#1689ff",113),("Gra","#ffe443",76),("Wybrana","#ff8d29",115)]:
+        d.rectangle((x,y-6,x+12,y+6),fill=col);txt(d,(x+18,y),text,13,"#d4e7ed","lm");x+=width
+# Rack: 32 steps or 16 enlarged, per-note touch and dedicated transport strip.
+im,d=panel('SEKWENCER KROKOWY');c=[];head(d,c,0)
+qs={13:StepSelect,9:StepPort,5:StepChannel,1:NameAlias,14:Grid,10:StepLength,6:StepSwing,2:RackBase}
+for j,(lab,p,q) in enumerate([('Pattern',StepSelect,13),('Port MIDI',StepPort,9),('Kanał MIDI',StepChannel,5),('Nazwa instrumentu',NameAlias,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
+readout(d,c,'TRASA MIDI',PatternTarget,18,151,318,58)
+c.append(button('rack-add',(344,155,182,50),StepAdd,'+ PATTERN','#aa7818'))
+c.append(button('rack-select',(534,155,202,50),RackEdit,'WYBIERZ NUTĘ','#1378cc'))
+c.append(button('rack-zoom',(744,155,182,50),RackZoom,'16 KROKÓW','#1378cc'))
+c.append(button('rack-pads',(934,155,322,50),PadEdit,'WYBÓR PADA','#16865e'))
+legend(d,218,18)
+for zoom,cols in [(0,32),(1,16)]:
+    w=1024//cols
+    for col in range(cols):c.append(visible(led((232+col*w+1,231,w-2,10),StepLED+col),zoom))
+    data=state_strip(f'rack014-{cols}.png',w,53)
+    for row in range(4):
+        y=244+row*56
+        for col in range(cols):
+            x=232+col*w;k=row*32+col
+            c.append(visible(entry('rack state','Image',data,(x,y,w,53),p=RackVisual+k),zoom))
+            c.append(visible(hit('rack touch',(x,y,w,53),RackPress+k),zoom))
 for row in range(4):
- y=225+row*65
- c.append(button('rack-row',(18,y,204,60),RackHit+row,'','#1378cc'))
- c.append(val((22,y,196,60),23,RackNote+row));c.append(hit('row-hit',(18,y,204,60),RackHit+row))
- for zoom,cols in [(0,32),(1,16)]:
-  w=1024//cols
-  strip=Image.new('RGBA',(w,60*4));draw=ImageDraw.Draw(strip)
-  for frame,color in enumerate(['#244650','#1b966d','#1268d2','#dfb432']):box(draw,0,frame*60,w,60,color,'#6bafbc',5)
-  name=f'rack-{cols}.png';strip.save(out/name)
-  data=g.obj(('version',2),('imageType','FilmStrip'),('colour','0'),('image',name),('numFrames',4),('handleName','Data'))
-  for col in range(cols):
-   x=232+col*w;k=row*32+col
-   c.append(visible(entry('rack state','Image',data,(x,y,w,60),p=RackVisual+k),zoom))
-   c.append(visible(hit('rack touch',(x,y,w,60),RackTouch+k),zoom))
-for j,(lab,p,q) in enumerate([('Grid',Grid,14),('Length / grid steps',StepLength,10),('Pattern swing %',StepSwing,6),('First row note',RackBase,2)]):field(d,c,lab,p,18+j*310,488,304,76,q)
-c.append(button('rp',(18,573,112,48),StepPrev,'< TIME','#1378cc'));readout(d,c,'PAGE',StepPage,136,570,112,54);c.append(button('rn',(254,573,112,48),StepNext,'TIME >','#1378cc'))
-c.append(button('row-up',(374,573,130,48),RowPrev,'ROWS −','#1378cc'));c.append(button('row-down',(512,573,130,48),RowNext,'ROWS +','#1378cc'))
-readout(d,c,'SELECTED NOTE',PianoFocusView,650,570,234,54);readout(d,c,'PATTERN STEPS',LengthView,892,570,180,54)
-c.append(button('lenmore',(1080,573,175,48),LengthBankUp,'+128 STEPS','#1378cc'))
+    y=244+row*56;c.append(button('rack-row',(18,y,204,53),RackHit+row,'','#1378cc'))
+    c.append(val((22,y,196,53),23,RackNote+row));c.append(hit('row-hit',(18,y,204,53),RackHit+row))
+for j,(lab,p,q) in enumerate([('Podział',Grid,14),('Długość / kroki',StepLength,10),('Swing / %',StepSwing,6),('Pierwsza nuta',RackBase,2)]):field(d,c,lab,p,18+j*310,474,304,76,q)
+c.append(button('rp',(18,557,70,62),StepPrev,'<','#1378cc'));readout(d,c,'KROKI',StepPage,94,557,132,62);c.append(button('rn',(232,557,70,62),StepNext,'>','#1378cc'))
+c.append(button('row-up',(310,557,100,62),RowPrev,'NUTY −','#1378cc'));c.append(button('row-down',(418,557,100,62),RowNext,'NUTY +','#1378cc'))
+field(d,c,'Velocity nuty',StepVel,526,557,260,62);readout(d,c,'WYBRANA NUTA',PianoFocusView,794,557,242,62)
+readout(d,c,'KROKÓW',LengthView,1044,557,104,62);c.append(button('lenmore',(1156,557,100,62),LengthBankUp,'+128','#1378cc'))
 finish(0,im,c,qs,[])
-# Song: four 72px rows; whole clips rendered as connected bands.
-im,d=panel('SONG / MIDI ARRANGER');c=[];head(d,c,1)
+# Song: choose tool and tap a destination. Each of 8 large cells has two touch
+# regions. A 3^4 frame filmstrip displays every occupied quarter of a cell.
+im,d=panel('UTWÓR / ARANŻER MIDI');c=[];head(d,c,1)
 qs={13:SongSelect,9:SongPort,5:SongGrid,1:TrackMidi,14:TrackAlias}
-for j,(lab,p,q) in enumerate([('Place pattern',SongSelect,13),('Track bank',SongPort,9),('Snap',SongGrid,5),('Selected track MIDI',TrackMidi,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
-c.append(button('sp',(18,155,88,48),SongPrev,'<','#1378cc'));readout(d,c,'TIMELINE',SongPage,114,151,304,57);c.append(button('sn',(426,155,88,48),SongNext,'>','#1378cc'))
-c.append(button('zout',(522,155,70,48),ZoomMinus,'−','#1378cc'));readout(d,c,'ZOOM',SongZoom,600,151,130,57);c.append(button('zin',(738,155,70,48),ZoomPlus,'+','#1378cc'))
-c.append(button('append',(816,155,174,48),AppendClip,'APPEND','#16865e'));c.append(button('loop',(998,155,128,48),SongLoop,'LOOP','#aa7818'));c.append(button('song-mute',(1134,155,122,48),TrackMute,'MUTE','#c73742'))
-w,h=128,68;strip=Image.new('RGBA',(w,h*101));ds=ImageDraw.Draw(strip);shapes=[(a,b) for a in range(4) for b in range(a+1,5)]
-for frame in range(1,21):
- a,b=shapes[(frame-1)%10];y=frame*h;ds.rectangle((a*w//4,y+2,b*w//4-1,y+h-3),fill='#258e8b' if frame>10 else '#245e9e');ds.line((a*w//4,y+2,b*w//4-1,y+2),fill='#7af2c1',width=3)
-strip.save(out/'clips013.png');data=g.obj(('version',2),('imageType','FilmStrip'),('colour','0'),('image','clips013.png'),('numFrames',101),('handleName','Data'))
-for col in range(8):c.append(led((234+col*128,213,124,8),SongLED+col))
+for j,(lab,p,q) in enumerate([('Wstaw pattern',SongSelect,13),('Ścieżki',SongPort,9),('Podział edycji',SongGrid,5),('Wyjście ścieżki',TrackMidi,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
+for j,lab in enumerate(['WYBIERZ','DODAJ','PRZENIEŚ','KOPIUJ']):c.append(button('tool'+str(j),(18+j*156,153,148,48),ClipTool,lab,'#146ec2',4,j))
+c.append(button('match',(642,153,206,48),MatchRoute,'MIDI Z PATTERNU','#16865e'))
+c.append(button('append',(856,153,190,48),AppendClip,'NA KONIEC','#16865e'))
+c.append(button('after',(1054,153,202,48),AfterClip,'ZA WYBRANYM','#16865e'))
+c.append(button('sp',(18,206,62,38),SongPrev,'<','#1378cc'));readout(d,c,'CZAS',SongPage,84,202,264,44);c.append(button('sn',(352,206,62,38),SongNext,'>','#1378cc'))
+c.append(button('zout',(422,206,62,38),ZoomMinus,'−','#1378cc'));readout(d,c,'POWIĘKSZENIE',SongZoom,488,202,128,44);c.append(button('zin',(620,206,62,38),ZoomPlus,'+','#1378cc'))
+c.append(button('prevclip',(690,206,145,38),ClipPrev,'< KLIP','#1378cc'));c.append(button('nextclip',(843,206,145,38),ClipNext,'KLIP >','#1378cc'))
+c.append(button('loop',(996,206,122,38),SongLoop,'PĘTLA','#aa7818'));c.append(button('song-mute',(1126,206,130,38),TrackMute,'WYCISZ','#c73742'))
+w,h=128,51
+strip=Image.new('RGBA',(w,h*81));ds=ImageDraw.Draw(strip)
+for frame in range(81):
+    n=frame;y=frame*h
+    for q in range(4):
+        st=n%3;n//=3
+        if st:ds.rectangle((q*w//4,y+2,(q+1)*w//4-1,y+h-3),fill='#e8a82d' if st==2 else '#167d88',outline='#fff2ae' if st==2 else '#70d4bf')
+strip.save(out/'clips014.png');data=g.obj(('version',2),('imageType','FilmStrip'),('colour','0'),('image','clips014.png'),('numFrames',81),('handleName','Data'))
+for col in range(8):c.append(led((234+col*128,249,124,9),SongLED+col))
 for row in range(4):
- y=225+row*70;c.append(button('song-row',(18,y,204,68),TrackSelectBase+row,'','#16865e'));c.append(val((20,y,200,68),21,RouteLabel+row));c.append(hit('song-row-hit',(18,y,204,68),TrackSelectBase+row))
- for col in range(8):
-  x=232+col*128;p=SongCell+row*8+col;d.rectangle((x,y,x+127,y+67),fill='#112e3c',outline='#326273');c.append(entry('clip','Image',data,(x,y,128,68),p=SongVisual+row*16+col));c.append(val((x,y,128,68),24,p));c.append(hit('clip-hit',(x,y,128,68),p))
-for j,(lab,p) in enumerate([('DELETE',DeleteClip),('COPY',DuplicateClip),('MOVE <',MoveBack),('MOVE >',MoveForward),('TRIM',TrimRight),('EXTEND',ExtendRight)]):c.append(button('act'+str(p),(18+j*207,512,200,50),p,lab,'#c73742' if j==0 else '#1378cc'))
-field(d,c,'Selected track name',TrackAlias,18,568,304,58,14);readout(d,c,'CLIP / POSITION / TICKS',ClipInfo,330,568,588,58);readout(d,c,'STATUS',Feedback,926,568,330,58)
+    y=261+row*54;c.append(button('song-row',(18,y,204,51),TrackSelectBase+row,'','#16865e'));c.append(val((20,y,200,51),18,RouteLabel+row));c.append(hit('song-row-hit',(18,y,204,51),TrackSelectBase+row))
+    for col in range(8):
+        x=232+col*128;p=SongCell+row*8+col;d.rectangle((x,y,x+127,y+50),fill='#112e3c',outline='#326273')
+        c.append(entry('clip','Image',data,(x,y,128,51),p=SongVisual+row*16+col));c.append(val((x,y,128,51),17,p))
+        for sub in range(2):c.append(hit('clip-hit',(x+sub*64,y,64,51),SongPress+row*16+col*2+sub))
+for j,(lab,p) in enumerate([('USUŃ',DeleteClip),('KOPIA ZA',DuplicateClip),('PRZESUŃ <',MoveBack),('PRZESUŃ >',MoveForward),('UTNIJ POCZ.',TrimLeft),('UTNIJ KON.',TrimRight),('WYDŁUŻ',ExtendRight),('PODZIEL',SplitClip)]):c.append(button('act'+str(p),(18+j*156,480,148,54),p,lab,'#c73742' if j==0 else '#1378cc'))
+field(d,c,'Nazwa ścieżki',TrackAlias,18,540,304,75,14);readout(d,c,'WYBRANY KLIP / START / DŁUGOŚĆ',ClipInfo,330,540,580,75);readout(d,c,'STAN',Feedback,918,540,338,75)
 finish(1,im,c,qs,[])
-# Eight pitch rows with 44px keys, horizontal time and continuous MIDI note range.
-im,d=panel('PIANO ROLL / SHARED PATTERN');c=[];head(d,c,0)
-qs={13:PianoSelect,9:PianoBase,5:Duration,1:PianoVel,14:Grid,10:PianoBars}
-for j,(lab,p,q) in enumerate([('Pattern',PianoSelect,13),('Lowest note',PianoBase,9),('New note / grid cells',Duration,5),('Selected note velocity',PianoVel,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
-c.append(button('pselect',(18,156,200,50),PianoEdit,'SELECT NOTE','#1378cc'));c.append(button('pp',(226,156,130,50),PianoPrev,'< TIME','#1378cc'));readout(d,c,'TIME',PianoPage,364,151,220,60);c.append(button('pn',(592,156,130,50),PianoNext,'TIME >','#1378cc'));readout(d,c,'NOTE',PianoFocusView,730,151,260,60);readout(d,c,'TARGET',PatternTarget,998,151,258,60)
-for col in range(8):c.append(led((136+col*140,216,134,8),PianoLED+col))
+# Piano: port, channel and instrument label directly editable. Shared pattern.
+im,d=panel('PIANO ROLL');c=[];head(d,c,0)
+qs={13:PianoSelect,9:PianoPort,5:PianoChannel,1:NameAlias,14:PianoBase,10:Duration,6:PianoVel,2:Grid}
+for j,(lab,p,q) in enumerate([('Pattern',PianoSelect,13),('Port MIDI',PianoPort,9),('Kanał MIDI',PianoChannel,5),('Nazwa instrumentu',NameAlias,1)]):field(d,c,lab,p,18+j*310,72,304,67,q)
+for j,(lab,p,q) in enumerate([('Najniższa nuta',PianoBase,14),('Długość nowej nuty',Duration,10),('Velocity nuty',PianoVel,6),('Podział',Grid,2)]):field(d,c,lab,p,18+j*310,143,304,67,q)
+c.append(button('pselect',(18,215,164,45),PianoEdit,'WYBIERZ NUTĘ','#1378cc'));c.append(button('padd',(190,215,144,45),PianoAdd,'+ PATTERN','#aa7818'))
+c.append(button('pp',(342,215,62,45),PianoPrev,'<','#1378cc'));readout(d,c,'CZAS',PianoPage,410,213,146,49);c.append(button('pn',(562,215,62,45),PianoNext,'>','#1378cc'))
+readout(d,c,'TRASA MIDI',PatternTarget,632,213,326,49);readout(d,c,'WYBRANA NUTA',PianoFocusView,966,213,290,49)
+data=state_strip('piano014.png',138,33)
+for col in range(8):c.append(led((136+col*140,266,134,9),PianoLED+col))
 for row in range(8):
- y=229+row*40;box(d,18,y,110,38,'#295663');c.append(val((18,y,110,38),20,StepPitch+row))
- for col in range(8):c.append(button('piano-note',(134+col*140,y,138,38),PianoCell+row*8+col,'','#16865e'))
-field(d,c,'Grid',Grid,18,555,304,70,14);field(d,c,'Length / grid steps',PianoBars,330,555,304,70,10);readout(d,c,'TOTAL STEPS',LengthView,642,555,240,70);c.append(button('plminus',(890,564,175,52),LengthBankDown,'−128 STEPS','#1378cc'));c.append(button('plplus',(1073,564,182,52),LengthBankUp,'+128 STEPS','#1378cc'))
+    y=278+row*34;box(d,18,y,110,33,'#295663');c.append(val((18,y,110,33),20,StepPitch+row))
+    for col in range(8):
+        b=(134+col*140,y,138,33);k=row*8+col
+        c.append(entry('piano state','Image',data,b,p=PianoVisual+k));c.append(hit('piano touch',b,PianoPress+k))
+field(d,c,'Długość patternu',PianoBars,18,555,304,65)
+c.append(button('plminus',(330,555,115,65),LengthBankDown,'−128','#1378cc'));c.append(button('plplus',(453,555,115,65),LengthBankUp,'+128','#1378cc'))
+readout(d,c,'LICZBA KROKÓW',LengthView,576,555,180,65);legend(d,588,770)
 finish(2,im,c,qs,[])
-# Settings retains useful MIDI diagnostics and song bounds; no audio controls.
-im,d=panel('SETTINGS / MIDI');c=[];head(d,c,0)
+# Settings: show actual count of created ports and receiver counts A-H.
+im,d=panel('USTAWIENIA / MIDI');c=[];head(d,c,0)
 qs={13:SongLengthFine,9:LoopStartFine,5:LoopEndFine,1:NameAlias}
-for j,(lab,p,q) in enumerate([('Song length / snap cells',SongLengthFine,13),('Loop start / snap cells',LoopStartFine,9),('Loop end / snap cells',LoopEndFine,5),('Route alias',NameAlias,1)]):field(d,c,lab,p,18+j*310,72,304,76,q)
-for j,(lab,p) in enumerate([('MANUAL END',SongManual),('LOOP SONG',SongLoop),('LOAD NAMES',LoadNames),('TEST MIDI',TestNote)]):c.append(button('set'+str(p),(18+j*310,160,304,58),p,lab,'#1378cc'))
-readout(d,c,'AUTO / MANUAL SONG STEPS',SongLengthRead,18,230,304,70);readout(d,c,'LOOP START',LoopStartRead,330,230,304,70);readout(d,c,'LOOP END',LoopEndRead,642,230,304,70);readout(d,c,'NAME EDITED FOR',NameRoute,954,230,302,70)
-# Same +/- controls as pattern fields; target route follows current pattern.
-for j,(lab,p) in enumerate([('END +128',SongLenUp),('START +128',LoopStartUp),('LOOP +128',LoopEndUp),('LIVE THRU',Live)]):c.append(button('ext'+str(p),(18+j*310,309,304,54),p,lab,'#1378cc'))
-c.append(button('song-export',(18,376,405,62),SaveSong,'EXPORT WHOLE SONG .MID','#16865e'));c.append(button('pattern-export',(431,376,405,62),Save,'EXPORT PATTERN','#16865e'));readout(d,c,'EXPORT STATUS',ExportStatusParam,844,371,412,72)
-for j,(lab,p) in enumerate([('MIDI SERVICE',Ready),('HOST CLOCK',HostStatus),('A RECEIVERS',SubA),('B RECEIVERS',SubB)]):readout(d,c,lab,p,18+j*310,456,304,70)
-readout(d,c,'NOTES SENT',Sent,18,536,304,70);readout(d,c,'SEND ERRORS',SendErrors,330,536,304,70);readout(d,c,'SONG TITLE',SongTitle,642,536,614,70)
+for j,(lab,p,q) in enumerate([('Długość utworu',SongLengthFine,13),('Początek pętli',LoopStartFine,9),('Koniec pętli',LoopEndFine,5),('Nazwa instrumentu',NameAlias,1)]):field(d,c,lab,p,18+j*310,72,304,66,q)
+for j,(lab,p) in enumerate([('WŁASNY KONIEC',SongManual),('PĘTLA UTWORU',SongLoop),('WCZYTAJ NAZWY',LoadNames),('TEST MIDI',TestNote)]):c.append(button('set'+str(p),(18+j*310,143,304,46),p,lab,'#1378cc'))
+readout(d,c,'DŁUGOŚĆ UTWORU',SongLengthRead,18,194,304,51);readout(d,c,'POCZĄTEK PĘTLI',LoopStartRead,330,194,304,51);readout(d,c,'KONIEC PĘTLI',LoopEndRead,642,194,304,51);readout(d,c,'TRASA MIDI',NameRoute,954,194,302,51)
+for j,(lab,p) in enumerate([('KONIEC +128',SongLenUp),('POCZĄTEK +128',LoopStartUp),('PĘTLA +128',LoopEndUp),('MIDI NA ŻYWO',Live)]):c.append(button('ext'+str(p),(18+j*310,251,304,45),p,lab,'#1378cc'))
+c.append(button('song-export',(18,303,405,52),SaveSong,'EKSPORT UTWORU MIDI','#16865e'));c.append(button('pattern-export',(431,303,405,52),Save,'EKSPORT PATTERNU','#16865e'));readout(d,c,'STAN EKSPORTU',ExportStatusParam,844,303,412,52)
+for j,(lab,p) in enumerate([('OBSŁUGA MIDI',Ready),('ZEGAR MPC',HostStatus),('UTWORZONE PORTY',PortCount),('ODBIORCY WYBRANEGO PORTU',SelectedReceivers)]):readout(d,c,lab,p,18+j*310,362,304,63)
+for j in range(8):readout(d,c,'PORT '+chr(65+j),SubA if j==0 else SubB if j==1 else PortSubC+j-2,18+j*155,432,148,66)
+readout(d,c,'WYSŁANE NUTY',Sent,18,505,304,65);readout(d,c,'BŁĘDY MIDI',SendErrors,330,505,304,65);readout(d,c,'NAZWA UTWORU',SongTitle,642,505,614,65)
+txt(d,(18,601),'Instrument wybierasz przez port i kanał wejściowy ścieżki MPC; nazwa jest etykietą.',17,'#d4e7ed','lm')
 finish(3,im,c,qs,[])
 # Every mapped discrete parameter gets an exact choice count.
 rep={}
 def choices(p,labels):rep[p]=list(map(str,labels))
 for p in (StepSelect,PianoSelect,SongSelect,ExportSelect):choices(p,[f'P{i}' for i in range(1,129)])
-for p in (StepPort,PianoPort,LivePort):choices(p,['Jerzy A','Jerzy B'])
+for p in (StepPort,PianoPort,LivePort):choices(p,['Jerzy '+chr(65+i) for i in range(8)])
 for p in (StepChannel,PianoChannel,LiveChannel):choices(p,range(1,17))
 for p in (StepVel,PianoVel,DefaultVel):choices(p,range(1,128))
 for p in (StepLength,PianoBars,SongLengthFine,LoopStartFine,LoopEndFine):choices(p,range(1,129))
-choices(StepSwing,range(51));choices(Grid,['1/4','1/8','1/16','1/32','1/4T','1/8T','1/16T','1/32T']);choices(SongGrid,['Bar']+rep[Grid]);choices(SongZoom,rep[SongGrid]);choices(Duration,range(1,17));choices(SongPort,[f'{i*4+1}-{i*4+4}' for i in range(8)]);choices(TrackMidi,[f"{'B' if r>=16 else 'A'}:{r%16+1}" for r in range(32)]);choices(Mode,['Pattern','Song','Pattern'])
-choices(NameAlias,['A/B channel','Kick','Snare','Hi-hat','Drums','Percussion','Bass','Sub Bass','Piano','Keys','Organ','Synth','Lead','Pad','Strings','Guitar','Acoustic','Brass','Vocal','FX','Sampler','DrumSynth','Hype','TubeSynth']);choices(TrackAlias,rep[NameAlias])
+choices(StepSwing,range(51));choices(Grid,['1/4','1/8','1/16','1/32','1/4T','1/8T','1/16T','1/32T']);choices(SongGrid,['Bar']+rep[Grid]);choices(SongZoom,rep[SongGrid]);choices(Duration,range(1,17));choices(SongPort,[f'{i*4+1}-{i*4+4}' for i in range(8)]);choices(TrackMidi,[f'{chr(65+r//16)}:{r%16+1}' for r in range(128)]);choices(Mode,['Pattern','Song','Pattern'])
+choices(NameAlias,['Własna / port','Kick','Snare','Hi-hat','Drums','Percussion','Bass','Sub Bass','Piano','Keys','Organ','Synth','Lead','Pad','Strings','Guitar','Acoustic','Brass','Vocal','FX','Sampler','DrumSynth','Hype','TubeSynth']);choices(TrackAlias,rep[NameAlias])
 for p,n in [(RackBase,125),(PianoBase,121),(RowPitch,128)]:choices(p,[f'{["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"][i%12]}{i//12-1} / {i}' for i in range(n)])
 choices(RackRow,range(1,5))
-choices(RackZoom,['32','16'])
+choices(RackZoom,['32','16']);choices(ClipTool,['Wybierz','Dodaj','Przenieś','Kopiuj'])
 put(pd,'replacementStrings',[g.obj(('key',f'Parameter {p}'),('value',v)) for p,v in rep.items()])
 put(pd,'tabs',get(pd,'tabs')[:4])
 (out/'TUI.json').write_text(g.dump_json(t)+'\n')
 q={'version':4,'info':{'version':1,'type':'CompleteDescription'},'Screen Mode Q-Links':{'version':4,'map':maps},'Program Mode Q-Links':maps[0]['Q-Links']}
 for name in ['Q-Links.json','Q-Links - 1by4.json']:(out/name).write_text(json.dumps(q,indent=2)+'\n')
 for name in g.referenced_images(t,set()):assert (out/name).is_file(),name
-print('Four MIDI pages, rack 32/16, four large song rows, explicit Q-Link map verified')
+print('Four MIDI pages: port A-H, touch tool modes, 8-state note/transport LEDs, explicit Q-Link map verified')
