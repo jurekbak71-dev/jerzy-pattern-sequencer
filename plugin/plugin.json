@@ -1,14 +1,14 @@
 {
-  "name": "Jerzy FLstoodio v0.14.0",
+  "name": "Jerzy FLstoodio v0.15.0",
   "manufacturer": "Jerzy",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "format": "vst2",
   "kind": "instrument",
-  "uid": "JrPE",
+  "uid": "JrPF",
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Tools",
-  "file64": "VST/jerzy-flstoodio-v0-14-0-arm64.so",
+  "file64": "VST/jerzy-flstoodio-v0-15-0-arm64.so",
   "description": "MIDI Channel Rack and arranger",
   "shortName": "FLstoodio"
 }

@@ -32,7 +32,7 @@ int main(int argc,char** argv){
  assert(delivered(0,0,0)==3&&delivered(0,0,1)==3&&delivered(0,1,1)==3); // complete short rack on independent rows
  assert(delivered(1,1,1)==3);for(float v:l)assert(v==0); // MIDI-only audio is silent
  t.flags&=~kVstTransportPlaying;p->processReplacing(p,nullptr,out,128);
- set(PadEdit,1);VstMidiEvent note{};note.type=kVstMidiType;note.byteSize=sizeof(note);note.midiData[0]=char(0x90);note.midiData[1]=43;note.midiData[2]=100;VstEvents events{};events.numEvents=1;events.events[0]=reinterpret_cast<VstEvent*>(&note);p->dispatcher(p,effProcessEvents,0,0,&events,0);p->processReplacing(p,nullptr,out,128);std::this_thread::sleep_for(25ms);assert(std::abs(get(RackBase)-40.f/124)<.001f&&get(RackRow)==1);
+ set(PadEdit,1);set(PadMode,1);VstMidiEvent note{};note.type=kVstMidiType;note.byteSize=sizeof(note);note.midiData[0]=char(0x90);note.midiData[1]=43;note.midiData[2]=100;VstEvents events{};events.numEvents=1;events.events[0]=reinterpret_cast<VstEvent*>(&note);p->dispatcher(p,effProcessEvents,0,0,&events,0);p->processReplacing(p,nullptr,out,128);std::this_thread::sleep_for(25ms);assert(std::abs(get(RackBase)-40.f/124)<.001f&&get(RackRow)==1);
  set(SaveSong,1);std::this_thread::sleep_for(100ms);bool exists=false;auto root=std::filesystem::path(argv[1]).parent_path().parent_path().parent_path().parent_path()/"Jerzy Exports";for(auto& f:std::filesystem::directory_iterator(root))if(f.path().extension()==".mid")exists=true;assert(exists);
  p->dispatcher(p,effClose,0,0,nullptr,0);dlclose(lib);dlclose(fake);std::cout<<"Native VST instrument, rack, per-note velocity, piano, four song rows, ALSA routing, pads, state, Song export PASS\n";
 }

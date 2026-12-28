@@ -9,6 +9,11 @@
 namespace jerzy {
 constexpr int Ticks=960, Beat16=240, Bar=3840, MaxBars=4096, MaxPatterns=128, MaxNotes=16384, MaxClips=4096;
 constexpr std::array<int,8> GridTicks{960,480,240,120,640,320,160,80};
+// Absolute musical durations, independent of the editor snap/grid.
+constexpr std::array<int,21> NoteTicks{40,60,80,120,160,180,240,320,360,480,640,720,960,1280,1440,1920,2560,2880,3840,5760,7680};
+constexpr std::array<const char*,21> NoteNames{"1/64T","1/64","1/32T","1/32","1/16T","1/32.","1/16","1/8T","1/16.","1/8","1/4T","1/8.","1/4","1/2T","1/4.","1/2","1/1T","1/2.","1/1","1/1.","2/1"};
+inline int nearestDuration(int ticks){int best=0;for(int i=1;i<int(NoteTicks.size());++i)if(std::abs(NoteTicks[i]-ticks)<std::abs(NoteTicks[best]-ticks))best=i;return best+1;}
+inline int padStep(int note,int base,int bank,int width){int index=note-base;if(index<0||index>=16)return -1;int col=index+16*bank;return col<width?col:-1;}
 struct StudioNote { int start,len,pitch,vel; };
 struct StudioPattern {
     bool mute=false;
@@ -36,10 +41,20 @@ struct StudioPattern {
         for(size_t i=0;i<notes.size();++i)if(notes[i].pitch==pitchValue&&notes[i].start>=t&&notes[i].start<t+unit())return int(i);
         return -1;
     }
-    bool laneStep(int t,int p,bool on){
+    bool noteLength(int index,int duration){
+        if(index<0||index>=int(notes.size())||duration<1)return false;
+        auto& n=notes[index];duration=std::min(duration,length-n.start);
+        for(const auto& other:notes)if(other.pitch==n.pitch&&other.start>n.start)duration=std::min(duration,other.start-n.start);
+        n.len=duration;return true;
+    }
+    bool laneStep(int t,int p,bool on,int duration=0){
         if(t<0||t>=length||p<0||p>127)return false;
         int n=onset(t,p);
-        if(on){if(n>=0||notes.size()>=MaxNotes)return false;notes.push_back({t,std::min(unit()/2,length-t),p,velocity});sort();return true;}
+        if(on){if(n>=0||notes.size()>=MaxNotes)return false;
+            if(duration<=0)duration=unit()/2;
+            duration=std::min(duration,length-t);
+            for(auto& note:notes)if(note.pitch==p){if(note.start>t)duration=std::min(duration,note.start-t);else if(note.start<t&&note.start+note.len>t)note.len=t-note.start;}
+            notes.push_back({t,duration,p,velocity});sort();return true;}
         if(n<0)return false;
         notes.erase(std::remove_if(notes.begin(),notes.end(),[&](auto x){return x.pitch==p&&x.start>=t&&x.start<t+unit();}),notes.end());return true;
     }

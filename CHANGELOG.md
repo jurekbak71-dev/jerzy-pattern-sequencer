@@ -1,3 +1,10 @@
+## 0.15.0
+- Rack defaults to sixteen large touch steps across four lanes; optional 32.
+- Musical note values in ticks independent of grid; selected note resize/delete, duration readout and continuous Piano bars; grid changes no longer round pattern length.
+- Default pad MIDI input toggles corresponding step; configurable first note, bank, pitch-select option, diagnostic incoming MIDI count.
+- Song selects or inserts on one touch. Explicit track route retained; move/copy/trim/append and MIDI export preserved.
+- VST UID JrPF. Old projects do not migrate automatically across UIDs.
+
 ## 0.12.0 — Audio input and ergonomic layout
 
 - Stereo VST2 insert, real input monitor/peak, record into a WAV file and add independent Song clip.

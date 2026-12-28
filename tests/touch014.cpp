@@ -16,17 +16,30 @@ int main(int argc,char** argv){
  auto set=[&](int i,float v){p->setParameter(p,i,v);};auto get=[&](int i){return p->getParameter(p,i);};
  auto push=[&](int i){set(i,1);assert(get(i)==0);};
  auto model=[&](){void* ptr=nullptr;auto n=p->dispatcher(p,effGetChunk,0,0,&ptr,0);assert(n>0);auto* b=static_cast<uint8_t*>(ptr);Studio s;int sel=0;bool found=false;
- // VST SDK wraps the extra state in its own chunk. Locate JFSC, exact 88-byte UI trailer.
- for(int i=0;i+92<n;++i)if(b[i]=='J'&&b[i+1]=='F'&&b[i+2]=='S'&&b[i+3]=='C'){
-   for(int end=i+4;end+4<=n;++end)if(b[end]=='U'&&b[end+1]=='I'&&b[end+2]=='1'&&b[end+3]=='3'&&end-i>=84){if(readStudio(s,sel,b+i,end-i-84)){found=true;break;}}
+ // VST SDK wraps the extra state in its own chunk. Locate JFSC, exact 104-byte UI trailer.
+ for(int i=0;i+108<n;++i)if(b[i]=='J'&&b[i+1]=='F'&&b[i+2]=='S'&&b[i+3]=='C'){
+   for(int end=i+4;end+4<=n;++end)if(b[end]=='U'&&b[end+1]=='I'&&b[end+2]=='1'&&b[end+3]=='5'&&end-i>=100){if(readStudio(s,sel,b+i,end-i-100)){found=true;break;}}
    if(found)break;
  }assert(found);return s;};
  std::this_thread::sleep_for(40ms);assert(ports()==8);
  // Piano controls use exact same pattern routing as Rack.
  set(PianoPort,1);set(PianoChannel,1);assert(get(StepPort)==1&&get(StepChannel)==1&&get(PatternRoute)==1);
  push(PianoPress+56);assert(get(PianoCell+56)==1);
- push(PianoPress+56);assert(get(PianoCell+56)==0);
- push(PianoPress+56);push(RackPress+1);assert(get(PianoCell+57)==1);
+ push(PianoPress+56);assert(get(PianoCell+56)==1);push(DeleteNote);assert(get(PianoCell+56)==0);
+ push(PianoPress+56);
+ set(Duration,12.f/20);auto lenTest=model();assert(lenTest.patterns[0].notes[0].len==960);
+ set(Grid,0);lenTest=model();assert(lenTest.patterns[0].notes[0].len==960&&lenTest.patterns[0].length==7680);
+ set(Grid,2.f/7);set(Duration,6.f/20);push(RackPress+1);assert(get(PianoCell+57)==1);
+ assert(get(RackZoom)==1&&get(PadEdit)==1&&get(PadMode)==0);
+ // A real VST note-on event must toggle the selected rack row, not just select pitch.
+ p->dispatcher(p,effSetSampleRate,0,0,nullptr,44100);p->dispatcher(p,effMainsChanged,0,1,nullptr,0);
+ VstMidiEvent note{};note.type=kVstMidiType;note.byteSize=sizeof(note);note.midiData[0]=char(0x90);note.midiData[1]=39;note.midiData[2]=100;
+ VstEvents events{};events.numEvents=1;events.events[0]=reinterpret_cast<VstEvent*>(&note);
+ float pl[128]{},pr[128]{};float* po[]={pl,pr};
+ auto pad=[&](){p->dispatcher(p,effProcessEvents,0,0,&events,0);p->processReplacing(p,nullptr,po,128);std::this_thread::sleep_for(35ms);};
+ pad();assert(get(RackTouch+3)==1);pad();assert(get(RackTouch+3)==0);
+ assert(int(std::lround(get(PadEvents)*1000000))==2&&int(std::lround(get(PadLast)*128))==39);
+
  set(StepLength,4.f/127); // five 1/16 steps = 1200 ticks
  push(MatchRoute);assert(get(TrackMidi)==1);
  push(SongPress);auto s=model();assert(s.clips.size()==1&&s.clips[0].start==0&&s.tracks[0].midi==127);
@@ -45,7 +58,7 @@ int main(int argc,char** argv){
  p->dispatcher(p,effSetSampleRate,0,0,nullptr,44100);p->dispatcher(p,effMainsChanged,0,1,nullptr,0);set(Enable,1);set(Mode,0);
  t.tempo=120;t.ppqPos=0;t.flags=kVstPpqPosValid|kVstTempoValid|kVstTransportPlaying;
  float l[128]{},r[128]{};float* out[]={l,r};
- p->processReplacing(p,nullptr,out,128);assert(get(StepLED)==1&&get(PianoLED)==1);assert(int(std::lround(get(PianoVisual+56)*7))&2);
+ p->processReplacing(p,nullptr,out,128);assert(get(StepLED)==1&&get(PianoLED)==1);assert(int(std::lround(get(PianoVisual+56)*31))&2);
  for(int j=1;j<100;++j){t.ppqPos=j*128*120./(60*44100);p->processReplacing(p,nullptr,out,128);std::this_thread::sleep_for(1ms);}
  assert(delivered(0,7,15)>0&&delivered(1,7,15)>0);
  t.flags&=~kVstTransportPlaying;p->processReplacing(p,nullptr,out,128);assert(get(StepLED)==0&&get(PianoLED)==0);
